@@ -694,7 +694,7 @@ class SpaceGame:
         If asteroids collide with the lasers, delete the laser, NOT the asteroid.
         """
 
-        for asteroid in self._asteroids_list:
+        for asteroid in self._asteroids_list[:]:
             self.check_asteroid_player_collision(asteroid)
             self.check_asteroid_laser_collision(asteroid)
 
@@ -708,7 +708,7 @@ class SpaceGame:
         This causes the player to have to make strategic decisions around oxygen management.
         """
 
-        for powerup in self._power_ups:
+        for powerup in self._power_ups[:]:
             self.check_player_powerup_collision(powerup)
             if self.check_laser_O2_powerup_collision(powerup):
                 self.play_explosion_sfx()
