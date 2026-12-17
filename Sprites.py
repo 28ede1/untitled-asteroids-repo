@@ -307,38 +307,59 @@ class Spaceship(Sprite2D):
             if laser.get_position().y < 0:
                 self._laser_projectiles.remove(laser)
 
+    def handle_input(self):
+        """
+        Return a vector object reflecting players current direction based on arrow key inputs
+        """
+        dx = int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT))
+        dy = int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
+        return Vector2(dx, dy)
+    
+    def draw_spaceship(self):
+        """
+        Draw spaceship sprite. Draw with a blue tint if the spaceship is frozen.
+        """
+        if self._is_frozen:
+            tint = (102, 191, 255, 255)
+        else:
+            tint = WHITE
+        self.draw_sprite(0, Vector2(), tint)
+
+    def update_frozen_status(self):
+        """
+        Update freeze phase timer.
+        """
+        if self._is_frozen:
+            self._unfreeze_player_timer.update()
+
+    def draw_player_ui(self):
+        """
+        Draw heart container, player_points, and ammo UI on screen.
+        """
+        self.display_hp()
+        self.draw_player_points()
+        self.display_ammo()
+
     def initialize_player_mechanics(self):
         """
         Initializes player mechanics such as movement, shooting, and UI updates (health, ammo, points).
         Updates the spaceship's position and handles frozen state.
         """
 
-        self.move(Vector2(
-                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
-        ))
-        if self._is_frozen:
-            # start the player timer to be unfreezed
-            self._unfreeze_player_timer.update()
-            # update the ship position based on input; spaceship is tinted blue while frozen
-            self.draw_sprite(
-                0,
-                Vector2(),
-                (102, 191, 255, 255),
-            )
-        else:
-            # update ship position based on input
-            self.draw_sprite(
-                0,
-                Vector2(),
-                WHITE,
-            )
-        # turn on laser shooting, draw ammo and health UI, display draining oxygen, and check window boundaries
-        self.shoot_laser()
-        self.display_hp()
-        self.drain_spaceship_oxygen()
-        self.draw_player_points()
-        self.display_ammo()
+        direction = self.handle_input()
+        self.move(direction)
+
+        # prevent spaceship from going off screen
         self.check_window_boundaries()
+
+        self.draw_spaceship()
+
+        self.update_frozen_status()
+
+        # enables laser shooting, display draining oxygen, and checking window boundaries for spaceship
+        self.shoot_laser()
+        self.drain_spaceship_oxygen()
+        self.draw_player_ui()
 
 
 class Laser(Sprite2D):
