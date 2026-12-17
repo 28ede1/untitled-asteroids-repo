@@ -170,43 +170,36 @@ class Spaceship(Sprite2D):
         Generates health UI by creating heart sprites for each health point and adding them to the health display list.
         """
         sprite_offset = 0  # offset to help position heart sprites next to each other in the UI
-        for i in range(self.get_current_health()):
+        for i in range(self._max_health):
             # create a Heart Sprite and add it to the health_display list to be draw later
             current_heart = HP(Vector2((50 + sprite_offset) * SCALE_FACTOR, 737 * SCALE_FACTOR))
             self._health_display += [current_heart]
             # readjust offset each time based on the hearts size
             sprite_offset += (current_heart.get_size().x + 20) * SCALE_FACTOR
 
-    def display_hp(self):
-        """
-        Displays the health UI (hearts) for the spaceship.
-        """
-        for heart in self._health_display:
+    def display_hp(self, health=None):
+        if health is None:
+            health = self.get_current_health()
+
+        for index, heart in enumerate(self._health_display):
+            heart.switch_heart_texture(index >= health)
             heart.draw_heart()
 
     def take_damage(self):
         """
-        Handles the spaceship taking damage by reducing health and updating the health UI.
+        Handles the spaceship taking damage by reducing health
         """
         if self.get_current_health() > 0:
-            # Switch the right most heart in the UI to be empty sprite texture
-            self._health_display[self.get_current_health() - 1].switch_heart_texture(True)
             self._current_health -= 1
-        else:
-            # Switch the left most heart in the UI to be empty sprite texture
-            self._health_display[self.get_current_health()].switch_heart_texture(True)
 
     def increase_health(self):
         """
-        Increases the spaceship's health by 1 and updates the health UI.
+        Increases the spaceship's health by 1
         """
         if self._current_health < self._max_health:
-            # Switch the right most heart in the UI to filled heart sprite texture
-            self._health_display[self.get_current_health()].switch_heart_texture(False)
             self._current_health += 1
-        else:
-            # Switch the left most heart in the UI to filled heart sprite texture
-            self._health_display[self.get_current_health() - 1].switch_heart_texture(False)
+
+    
 
     def generate_ammo(self):
         """
@@ -216,7 +209,7 @@ class Spaceship(Sprite2D):
         self._ammo_display.clear()
         # use the offset to position ammo in the UI next to each other
         sprite_offset = 0
-        for i in range(self._current_ammo):
+        for i in range(self._max_ammo):
             # create a ammo Sprite and add it to the ammo_display list to be draw later
             current_ammo = Ammo(Vector2((60 * SCALE_FACTOR) + sprite_offset, 600 * SCALE_FACTOR))
             self._ammo_display += [current_ammo]
@@ -224,29 +217,28 @@ class Spaceship(Sprite2D):
 
     def increase_ammo(self):
         """
-        Increases the spaceship's ammo by 1 and updates the ammo UI.
+        Increases the spaceship's ammo by 1
         """
         if self.get_current_ammo() < self._max_ammo:
             self._current_ammo += 1
-            self.generate_ammo()
 
     def remove_ammo(self):
         """
-        Removes one ammo from the spaceship's ammo count and updates the ammo UI.
+        Removes one ammo from the spaceship's ammo count
         """
         if self._current_ammo > 0:
-            self._ammo_display.remove(self._ammo_display[-1])
             self._current_ammo -= 1
-        else:
-            self._ammo_display.remove(self._ammo_display[-1])
 
-    def display_ammo(self):
+    def display_ammo(self, ammo=None):
         """
         Displays the ammo UI (ammo sprites) for the spaceship.
         """
-        for ammo in self._ammo_display:
-            ammo.draw_laser_ammo()
+        if ammo is None:
+            ammo = self.get_current_ammo()
 
+        for ammunition in self._ammo_display[:ammo]:
+            ammunition.draw_laser_ammo()
+            
     def get_oxygen_meter(self):
         """Returns the oxygen meter UI for the spaceship."""
         return self._oxygen_meter
