@@ -131,15 +131,19 @@ class SpaceGame:
         pyray.set_sound_volume(collect, 0.2)
         pyray.play_sound(collect)
 
-    def collect_item(self, item, collect_sfx):
+    def collect_item(self, item):
         """Helper function to handle power-up collection effects and audio."""
-        self.play_collection_sfx(collect_sfx)
         self._power_ups.remove(item)
 
     def play_collection_sfx(self, collect_sfx):
         sound = Assets.game_assets.get_asset_sound(collect_sfx)
         pyray.set_sound_volume(sound, 0.5)
         pyray.play_sound(sound)
+    
+    def play_explosion_sfx(self):
+        explosion = Assets.game_assets.get_asset_sound("explosion.ogg")
+        pyray.set_sound_volume(explosion, 0.1)
+        pyray.play_sound(explosion)
 
     def update_leaderboard_list(self):
         """Save player score and time lasted to leaderboard."""
@@ -517,18 +521,24 @@ class SpaceGame:
         if texture == Assets.game_assets.get_asset_texture("fiery_meteor.png"):
             for i in range(3):
                 self._player.take_damage()
-            self.play_damage_sfx()
+            return "damage"
 
         # Icy meteors freeze player and deal single damage
         elif texture == Assets.game_assets.get_asset_texture("icy_meteor.png"):
-            self._player.freeze_player()
-            self._player.take_damage()
+            newly_frozen = self._player.freeze_player()
+
+            self._player.take_damage()  
+
+            if newly_frozen: 
+                return "freeze"
+            return None
+
 
         # Normal meteors deal double damage
         else:
             for i in range(2):
                 self._player.take_damage()
-            self.play_damage_sfx()
+            return "damage"
 
     def check_player_death(self):
         """
@@ -604,8 +614,14 @@ class SpaceGame:
             or pyray.check_collision_circle_line(center, radius, v2, v3)
         ):
             self._player.get_player_points().reset_multiplier()
-            self.deal_player_damage(asteroid.get_texture())
+
+            asteroid_hit_event = self.deal_player_damage(asteroid.get_texture())
             self._asteroids_list.remove(asteroid)
+
+            if asteroid_hit_event == "damage":
+                self.play_damage_sfx()
+            elif asteroid_hit_event == "freeze":
+                self._player.play_freeze_sfx()
 
     def check_asteroid_laser_collision(self, asteroid):
         """
@@ -634,7 +650,16 @@ class SpaceGame:
 
         if pyray.check_collision_recs(power_up_hitbox, player_hitbox):
             # O2 requires unlocking first (shoot to unlock
-            self.increase_player_stats(powerup)
+            event = self.increase_player_stats(powerup)
+
+            if event == "oxygen_collected":
+                self.play_collection_sfx("bubble.ogg")
+
+            elif event == "ammo_collected":
+                self.play_collection_sfx("ammo_collect.ogg")
+
+            elif event == "health_collected":
+                self.play_collection_sfx("heart_collect.ogg")
 
     def check_laser_O2_powerup_collision(self, powerup):
         """
@@ -652,12 +677,11 @@ class SpaceGame:
                 and powerup.get_lock_status() == True
                 and pyray.check_collision_recs(power_up_hitbox, laser_hitbox)
             ):
-                explosion = Assets.game_assets.get_asset_sound("explosion.ogg")
-                pyray.set_sound_volume(explosion, 0.1)
-                pyray.play_sound(explosion)
                 # So that player can now collect oxygen bubble
                 powerup.change_lock_status(False)
                 self._player._laser_projectiles.remove(laser)
+                return True
+        return False
 
     def asteroid_collision_check(self):
         """
@@ -686,7 +710,8 @@ class SpaceGame:
 
         for powerup in self._power_ups:
             self.check_player_powerup_collision(powerup)
-            self.check_laser_O2_powerup_collision(powerup)
+            if self.check_laser_O2_powerup_collision(powerup):
+                self.play_explosion_sfx()
 
     def treasure_collision_check(self):
         """
@@ -707,6 +732,7 @@ class SpaceGame:
 
             if pyray.check_collision_recs(treasure_hitbox, player_hitbox):
                 self.increase_player_points(treasure, treasure_points)
+                self._play_treasure_collect_sfx()
 
     def increase_player_stats(self, powerup):
         """
@@ -714,24 +740,29 @@ class SpaceGame:
         increase ammo, health, or oxygen, award points and increase score multiplier.
         Remove powerup from the powerup list.
         """
-        if isinstance(powerup, Sprites.O2_PowerUP) and powerup.get_lock_status() == False:
+        if isinstance(powerup, Sprites.O2_PowerUP):
+            if powerup.get_lock_status():
+                return None
+
             self._player.get_oxygen_meter().increase_oxygen()
-            self.collect_item(powerup, "bubble.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "oxygen_collected"
 
         # Ammo and health can be collected directly
         elif isinstance(powerup, Sprites.Ammo_PowerUP):
             self._player.increase_ammo()
-            self.collect_item(powerup, "ammo_collect.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "ammo_collected"
 
         elif isinstance(powerup, Sprites.HeartCapsule_PowerUP):
             self._player.increase_health()
-            self.collect_item(powerup, "heart_collect.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "health_collected"
+        else:
+            return None
+
+        self.collect_item(powerup)
+        self._player.get_player_points().increase_points(50)
+        self._player.get_player_points().increase_multiplier(0.1)
+
+        return event
 
     def create_power_up_hitbox(self, powerup):
         """
@@ -755,7 +786,6 @@ class SpaceGame:
         Handles the actions when a treasure is collected, plays the collection sound.
         removes the treasure, and increases the player's points and player's score multiplier.
         """
-        self._play_treasure_collect_sfx()
         self._treasure.remove(treasure)
         treasure_texture = treasure.get_texture()
         self._player.get_player_points().increase_points(treasure_points[treasure_texture])

@@ -125,9 +125,14 @@ class Spaceship(Sprite2D):
             self._speed = 200
             self._is_frozen = True
             self._unfreeze_player_timer.activate()
-            freeze = game_assets.get_asset_sound("freeze_sfx.ogg")
-            set_sound_volume(freeze, 0.2)
-            play_sound(freeze)
+            return True
+
+        return False
+
+    def play_freeze_sfx(self):
+        freeze = game_assets.get_asset_sound("freeze_sfx.ogg")
+        set_sound_volume(freeze, 0.2)
+        play_sound(freeze)
 
     def unfreeze_player(self):
         """Restores the player's speed to its normal value and unfreezes them."""
@@ -238,7 +243,7 @@ class Spaceship(Sprite2D):
 
         for ammunition in self._ammo_display[:ammo]:
             ammunition.draw_laser_ammo()
-            
+
     def get_oxygen_meter(self):
         """Returns the oxygen meter UI for the spaceship."""
         return self._oxygen_meter
@@ -329,29 +334,6 @@ class Spaceship(Sprite2D):
         self.remove_ammo()
 
         return True
-
-    def shoot_laser(self):
-        """
-        Handles the laser shooting mechanics. The laser is fired when the spacebar is pressed, and ammo is deducted.
-        Plays a laser sound effect and adds lasers to the projectiles list.
-        """
-        if is_key_pressed(KEY_SPACE) and len(self.get_lasers()) < 10:
-            if self._current_ammo > 0:
-                beam = game_assets.get_asset_sound("laser.ogg")
-                set_sound_volume(beam, 0.5)
-                play_sound(beam)
-                # create a laser object aligned with the position of the player
-                laser_align_pos = Vector2(self.get_position().x + self.get_texture().width / 2 - 3, self.get_position().y - 30)
-                current_laser = Laser(laser_align_pos)
-                self._laser_projectiles += [current_laser]  # laser is added to the current list of lasers on screen
-                self.remove_ammo()  # ammo is removed from the UI
-
-        # update the position of each laser on the screen and remove them as they go off screen
-        for laser in self.get_lasers()[:]:
-            laser.move(laser.get_direction())
-            laser.draw_sprite(0, Vector2(0, 0), WHITE)
-            if laser.get_position().y < 0:
-                self._laser_projectiles.remove(laser)
 
     def handle_input(self):
         """
