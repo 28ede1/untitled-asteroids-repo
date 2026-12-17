@@ -63,11 +63,13 @@ class Sprite2D:
         """Set sprite texture."""
         self._sprite_texture = texture
 
-    def move(self, direction_vector):
+    def move(self, direction_vector=None):
         """
         Sets the new position sprite currently is at based on the direction.
+        Continue moving in the same direction if one is not provided
         """
-        self.set_direction(direction_vector)
+        if direction_vector:
+            self.set_direction(direction_vector)
         self.update_pos()
 
     def draw_sprite(self, rotation, origin, tint):
@@ -380,17 +382,14 @@ class Asteroid(Sprite2D):
     def get_rotation(self):
         """Returns the current rotation of the asteroid."""
         return self._rotation
-
-    def project_asteroid(self):
+    
+    def draw_asteroid(self):
         """
-        Updates the position of the asteroid and draws it on the screen with its current rotation.
+        Draws an asteroid. Asteroids spin as they travel, so their origin parameter is set 
+        the origin to the asteroid's center so it spins around its center rather than its top-left corner.
         """
-        self.update_pos()
-        #
-        asteroid_source = Rectangle(0, 0, self.get_texture().width, self.get_texture().height)
-        asteroid_dest = Rectangle(self.get_position().x, self.get_position().y, self.get_texture().width, self.get_texture().height)
         asteroid_center = Vector2(self.get_texture().width / 2, self.get_texture().height / 2)
-        draw_texture_pro(self.get_texture(), asteroid_source, asteroid_dest, asteroid_center, self._rotation, WHITE)
+        self.draw_sprite(self._rotation, asteroid_center, WHITE)
 
 
 class O2_PowerUP(Sprite2D):

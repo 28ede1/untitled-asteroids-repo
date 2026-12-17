@@ -289,7 +289,8 @@ class SpaceGame:
         self.create_asteroids()
         for asteroid in self._asteroids_list[:]:
             asteroid.dynamically_rotate()
-            asteroid.project_asteroid()
+            asteroid.move()
+            asteroid.draw_asteroid()
         self.handle_asteroid_deletion()
 
     def draw_power_ups(self):
