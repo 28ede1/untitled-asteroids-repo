@@ -767,21 +767,24 @@ class SpaceGame:
         self.powerup_collision_check()
         self.treasure_collision_check()
 
-    def spawn_obstacles_collectibles(self):
-        """Manages the spawning of all game elements."""
+    def update_world(self):
+        """ Updates position of all game objects """
         self.initiate_asteroid_spawning_mechanics()
         self.update_asteroids()
-        self.draw_asteroids()
-
-        self.update_power_ups()
-        self.draw_power_ups()
         self.update_treasure()
+        self.update_power_ups()
+
+    def draw_world(self):
+        """ Draws all game objects """
+        self.draw_asteroids()
+        self.draw_power_ups()
         self.draw_treasure()
         self.draw_outer_space()
-
+        
     def initialize_game(self):
         """Main game loop content - updates all game elements each frame."""
-        self.spawn_obstacles_collectibles()
+        self.update_world()
+        self.draw_world()
         self._player.initialize_player_mechanics()
         self._game_clock.run_clock()
         self._game_clock.draw_time()
