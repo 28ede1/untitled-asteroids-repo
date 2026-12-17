@@ -272,40 +272,41 @@ class SpaceGame:
 
     def draw_treasure(self):
         """
-        Spawns treasure with value-weighted randomness.
-        Common items (iron) appear more frequently than rare items (diamonds).
-        Treasures fall vertically through space.
+        Draws a treasure object.
         """
-        self.create_treasure()
-        self.handle_treasure_deletion()
+        for treasure in self._treasure:
+            treasure.draw_sprite(
+                0, pyray.Vector2(), pyray.WHITE
+            )
 
-    def draw_asteroids(self):
+    def update_asteroids(self):
         """
         Spawns and manages asteroids with type probabilities determined
         by temperature. Different asteroid types imply unique behaviors:
         fiery (more damage), icy (freezing effect), and normal.
         Asteroids rotate as they move across screen
         """
+
         self.create_asteroids()
         for asteroid in self._asteroids_list[:]:
             asteroid.dynamically_rotate()
             asteroid.move()
-            asteroid.draw_asteroid()
         self.handle_asteroid_deletion()
+
+    def draw_asteroids(self):
+        """
+        Draws asteroids on the screen.
+        """
+        for asteroid in self._asteroids_list:
+            asteroid.draw_asteroid()
 
     def draw_power_ups(self):
         """
-        Spawns power-ups with weighted probabilities based on usefulness.
-        Each power-up type has unique spawn locations and movement patterns:
-        - O2: spawns from top, moves down
-        - Ammo: spawns from left, moves right
-        - Health: spawns from right, moves left
-        The varied item movement patterns require careful player movement to collect
-        power ups. Powerups are deleted when they leave the screen.
+        Draws a power ups on screen
         """
 
-        self.create_power_up()
-        self.handle_power_up_deletion()
+        for power_up in self._power_ups:
+            power_up.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
 
     def create_treasure(self):
         """
@@ -424,14 +425,23 @@ class SpaceGame:
                 select_pwrup_stats["class"](select_pwrup_stats["pos"], pwrup_speed, select_pwrup_stats["direction"])
             )
 
+    def update_treasure(self):
+        """
+        Creates and manages the movement of treasure, deleting treasures that fall off screen
+        """
+        self.create_treasure()
+
+        for treasure in self._treasure:
+            treasure.move()
+
+        self.handle_treasure_deletion()
+
     def handle_treasure_deletion(self):
         """
         Updates the position of each treasure as it falls and removes it if it falls off the screen.
         """
         for treasure in self._treasure[:]:
             # remove treasure objects as they exit the sides of the screens
-            treasure.move(treasure.get_direction())
-            treasure.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = treasure.get_position()
             if pos.y > Settings.ADJUSTED_HEIGHT:
                 self._treasure.remove(treasure)
@@ -448,17 +458,27 @@ class SpaceGame:
             if pos.y > Settings.ADJUSTED_HEIGHT or (pos.x < -15 or pos.x > Settings.ADJUSTED_WIDTH + 30):
                 self._asteroids_list.remove(asteroid)
 
+    def update_power_ups(self):
+        """
+        Creates and manages the movement of power ups, deleting power ups
+        that go off screen.
+        """
+        
+        self.create_power_up()
+
+        for power_up in self._power_ups:
+            # each power up has a different movement pattern
+            power_up.move(power_up.get_direction())
+        
+        self.handle_power_up_deletion()
+
     def handle_power_up_deletion(self):
         """
         Updates the position of each power differently based on type.
         remove powerup if it goes off the screen.
         """
         for power_up in self._power_ups[:]:
-            # Note: Movement update of each power_up is initilized differently to change movement
-            power_up.move(power_up.get_direction())
-            power_up.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = power_up.get_position()
-
             if isinstance(power_up, Sprites.O2_PowerUP):
                 if pos.y > Settings.ADJUSTED_HEIGHT:
                     self._power_ups.remove(power_up)
@@ -750,8 +770,12 @@ class SpaceGame:
     def spawn_obstacles_collectibles(self):
         """Manages the spawning of all game elements."""
         self.initiate_asteroid_spawning_mechanics()
+        self.update_asteroids()
         self.draw_asteroids()
+
+        self.update_power_ups()
         self.draw_power_ups()
+        self.update_treasure()
         self.draw_treasure()
         self.draw_outer_space()
 
@@ -760,6 +784,7 @@ class SpaceGame:
         self.spawn_obstacles_collectibles()
         self._player.initialize_player_mechanics()
         self._game_clock.run_clock()
+        self._game_clock.draw_time()
         self.initialize_collision_checks()
         self.start_music()
         pyray.update_music_stream(self._game_music)

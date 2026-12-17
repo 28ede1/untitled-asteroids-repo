@@ -388,11 +388,12 @@ class Spaceship(Sprite2D):
 
     def draw_player_ui(self):
         """
-        Draw heart container, player_points, and ammo UI on screen.
+        Draw heart container, player_points, ammo, and oxygen level ui on screen
         """
         self.display_hp()
         self.draw_player_points()
         self.display_ammo()
+        self.get_oxygen_meter().draw_oxygen_level()
 
     def initialize_player_mechanics(self):
         """
@@ -568,7 +569,6 @@ class Clock(Sprite2D):
         """Starts the game clock and updates the time display."""
         self._time.active = True
         self._time.update()
-        self.draw_time()
 
 
 class OxygenMeter(Sprite2D):
@@ -623,8 +623,6 @@ class OxygenMeter(Sprite2D):
         """Starts the oxygen depletion timer and updates the oxygen level display."""
         self._oxygen_clock.active = True
         self._oxygen_clock.update()
-        self.draw_oxygen_level()
-
 
 class Points(Sprite2D):
     """
