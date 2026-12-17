@@ -267,7 +267,8 @@ class SpaceGame:
         """Manages the twinkling stars background effect."""
         for star in self._stars_list:
             star.dynamically_grow()
-            star.movement_update(pyray.Vector2(0, 0), 0, pyray.Vector2(0, 0), (255,255,255,255))
+            star.move(pyray.Vector2(0, 0))
+            star.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
 
     def draw_treasure(self):
         """
@@ -428,7 +429,8 @@ class SpaceGame:
         """
         for treasure in self._treasure[:]:
             # remove treasure objects as they exit the sides of the screens
-            treasure.movement_update(treasure.get_direction(), 0, pyray.Vector2(0, 0), (255,255,255,255))
+            treasure.move(treasure.get_direction())
+            treasure.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = treasure.get_position()
             if pos.y > Settings.ADJUSTED_HEIGHT:
                 self._treasure.remove(treasure)
@@ -452,7 +454,8 @@ class SpaceGame:
         """
         for power_up in self._power_ups[:]:
             # Note: Movement update of each power_up is initilized differently to change movement
-            power_up.movement_update(power_up.get_direction(), 0, pyray.Vector2(0, 0), (255,255,255,255))
+            power_up.move(power_up.get_direction())
+            power_up.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = power_up.get_position()
 
             if isinstance(power_up, Sprites.O2_PowerUP):

@@ -63,12 +63,17 @@ class Sprite2D:
         """Set sprite texture."""
         self._sprite_texture = texture
 
-    def movement_update(self, direction_vector, rotation, origin, tint):
+    def move(self, direction_vector):
         """
-        Updates the sprite's position and draws the sprite based on the updated position and direction.
+        Sets the new position sprite currently is at based on the direction.
         """
         self.set_direction(direction_vector)
         self.update_pos()
+
+    def draw_sprite(self, rotation, origin, tint):
+        """
+        Draws the sprite at a angle and pivot point specified with a display color
+        """
 
         # The source_rect defines the portion of the texture to draw
         # The dest_rect defines where the sprite will be drawn on the screen
@@ -295,7 +300,8 @@ class Spaceship(Sprite2D):
 
         # update the position of each laser on the screen and remove them as they go off screen
         for laser in self.get_lasers()[:]:
-            laser.movement_update(laser.get_direction(), 0, Vector2(0, 0), WHITE)
+            laser.move(laser.get_direction())
+            laser.draw_sprite(0, Vector2(0, 0), WHITE)
             if laser.get_position().y < 0:
                 self._laser_projectiles.remove(laser)
 
@@ -304,24 +310,22 @@ class Spaceship(Sprite2D):
         Initializes player mechanics such as movement, shooting, and UI updates (health, ammo, points).
         Updates the spaceship's position and handles frozen state.
         """
+
+        self.move(Vector2(
+                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
+        ))
         if self._is_frozen:
             # start the player timer to be unfreezed
             self._unfreeze_player_timer.update()
             # update the ship position based on input; spaceship is tinted blue while frozen
-            self.movement_update(
-                Vector2(
-                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
-                ),
+            self.draw_sprite(
                 0,
                 Vector2(),
                 (102, 191, 255, 255),
             )
         else:
             # update ship position based on input
-            self.movement_update(
-                Vector2(
-                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
-                ),
+            self.draw_sprite(
                 0,
                 Vector2(),
                 WHITE,
