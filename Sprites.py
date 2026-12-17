@@ -284,6 +284,60 @@ class Spaceship(Sprite2D):
         elif self.get_position().y + y_margin > ADJUSTED_HEIGHT:  # Bottom edge
             self._pos.y = ADJUSTED_HEIGHT - y_margin
 
+    def play_laser_sfx(self):
+        """
+        Handles playing the shooting laser sfx
+        """
+        beam = game_assets.get_asset_sound("laser.ogg")
+        set_sound_volume(beam, 0.5)
+        play_sound(beam)
+
+    def update_lasers(self):
+        """
+        Handles updating the positions of the lasers that were shot as 
+        as removing those outside the window borders.
+        """
+        for laser in self.get_lasers()[:]:
+            laser.move(laser.get_direction())
+
+            if laser.get_position().y < 0:
+                self._laser_projectiles.remove(laser)
+
+    def draw_lasers(self):
+        """
+        Draws the lasers
+        """
+        for laser in self.get_lasers():
+            laser.draw_sprite(0, Vector2(), WHITE)
+
+    def handle_shooting_input(self):
+        """
+        Return whether space bar was pressed
+        """
+        return is_key_pressed(KEY_SPACE)
+
+    def shoot_laser(self):
+        """
+        Creates a laser object to display on the screen if there is ammo remaining
+        """
+        if self._current_ammo <= 0:
+            return False
+
+        if len(self.get_lasers()) >= 10:
+            return False
+
+        laser_align_pos = Vector2(
+            self.get_position().x + self.get_texture().width / 2 - 3,
+            self.get_position().y - 30
+        )
+
+        current_laser = Laser(laser_align_pos)
+
+        self._laser_projectiles.append(current_laser)
+        self.remove_ammo()
+
+        return True
+
     def shoot_laser(self):
         """
         Handles the laser shooting mechanics. The laser is fired when the spacebar is pressed, and ammo is deducted.
@@ -356,8 +410,17 @@ class Spaceship(Sprite2D):
 
         self.update_frozen_status()
 
-        # enables laser shooting, display draining oxygen, and checking window boundaries for spaceship
-        self.shoot_laser()
+        # enables laser shooting
+
+        if self.handle_shooting_input():
+            if self.shoot_laser():
+                self.play_laser_sfx()
+
+        self.update_lasers()
+        self.draw_lasers()
+
+        # enables draining oxygen as well as displaying player information on the screen
+
         self.drain_spaceship_oxygen()
         self.draw_player_ui()
 
