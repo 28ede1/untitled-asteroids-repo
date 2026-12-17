@@ -14,7 +14,7 @@ Survive as long as possible: dodge falling asteroids, shoot them down, and colle
 
 ## Quick Start
 
-Requires Python 3.9–3.12. No account or API key needed.
+Requires Python 3.14. No account or API key needed.
 
 ```bash
 git clone <this repository>
