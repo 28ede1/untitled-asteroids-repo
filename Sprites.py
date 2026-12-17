@@ -388,7 +388,7 @@ class Asteroid(Sprite2D):
         Draws an asteroid. Asteroids spin as they travel, so their origin parameter is set 
         the origin to the asteroid's center so it spins around its center rather than its top-left corner.
         """
-        asteroid_center = Vector2(self.get_texture().width / 2, self.get_texture().height / 2)
+        asteroid_center = Vector2( self._size.x / 2, self._size.y / 2 )
         self.draw_sprite(self._rotation, asteroid_center, WHITE)
 
 
