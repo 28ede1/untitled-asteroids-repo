@@ -10,6 +10,10 @@ import Settings
 import raylib
 import pyray
 import WeatherApiFake
+import GameServer
+import xmlrpc.client
+import socket
+import ipaddress
 
 class SpaceGame:
     """
@@ -101,6 +105,34 @@ class SpaceGame:
             "host_game": self.handle_host_game,
             "join_game": self.handle_join_game,
         }
+
+        # client/server architecture instance variables
+
+        self._server = None
+        self._gameserver = None
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._is_host = False
+        self._player_count = 0
+
+        self._ip_input_box = GameInputBox.InputBox(
+            pyray.Vector2(
+                Settings.ADJUSTED_WIDTH / 2 - 240 * Settings.SCALE_FACTOR,
+                250 * Settings.SCALE_FACTOR
+            ),
+            Assets.game_assets.get_asset_font("slkscr.ttf"),
+            30 * Settings.SCALE_FACTOR,
+            470 * Settings.SCALE_FACTOR,
+            60 * Settings.SCALE_FACTOR,
+            15,
+            raylib.RED,
+            raylib.WHITE,
+            raylib.BLACK,
+            "Enter Host IP"
+        )
+
+        self._connection_message = ""
 
     def start_music(self):
         """Starts the game music if it's not already playing."""
@@ -929,27 +961,153 @@ class SpaceGame:
     def handle_host_game(self):
         """Displays the host's waiting lobby."""
 
+        if self._server is None:
+            self.start_host_server()
+
         direction = self._player.handle_input()
         self._player.move(direction)
         self._player.check_window_boundaries()
         self._player.draw_spaceship()
 
+        self._player_count = self._client.gameserver.GetPlayerCount()
+
         pyray.draw_text(
-            "WAITING FOR PLAYERS (1/2)",
+            f"WAITING FOR PLAYERS ({self._player_count}/2)",
             50, 50, 30, raylib.WHITE
+        )
+
+        pyray.draw_text(
+            f"HOST IP: {self._host_ip}",
+            50, 100, 30, raylib.WHITE
         )
 
         self._menu.run_host_game_menu()
 
+        if self._menu._menu_state_stack.top() != "host_game":
+            self.stop_host_server()
+
+    def start_host_server(self):
+        """Starts the XML-RPC server and connects the host."""
+
+        self._server, self._gameserver = GameServer.StartServer()
+
+        self._is_host = True
+        self._player_name = "Host"
+
+        self._host_ip = socket.gethostbyname(socket.gethostname())
+
+        self._client = xmlrpc.client.ServerProxy(
+            "http://localhost:8888"
+        )
+
+        player = {
+            "x": self._player.get_position().x,
+            "y": self._player.get_position().y
+        }
+
+        self._client.gameserver.AddPlayer(
+            self._player_name, player
+        )
+
+    def stop_host_server(self):
+        """Stops the server and resets multiplayer variables."""
+
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+
+        self._server = None
+        self._gameserver = None
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._is_host = False
+        self._player_count = 0
+
+    def disconnect_guest(self):
+        """Removes the guest from the host's server."""
+
+        if self._client is not None:
+
+            try:
+                self._client.gameserver.RemovePlayer(
+                    self._player_name
+                )
+
+            except (OSError, xmlrpc.client.Error):
+                pass
+
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._connection_message = ""
+
+        self._ip_input_box.reset_input_box()
+
+    def join_host_server(self, host_ip):
+        """Connects the guest to the host's XML-RPC server."""
+        try:
+            ipaddress.IPv4Address(host_ip)
+
+            client = xmlrpc.client.ServerProxy(
+                f"http://{host_ip}:8888"
+            )
+
+            player = {
+                "x": self._player.get_position().x,
+                "y": self._player.get_position().y
+            }
+
+            joined = client.gameserver.AddPlayer("Guest", player)
+
+            if joined:
+                self._client = client
+                self._player_name = "Guest"
+                self._host_ip = host_ip
+                self._is_host = False
+                self._connection_message = "Connected to host successfull!"
+
+            else:
+                self._connection_message = "Full lobby!"
+
+        except ValueError:
+            self._connection_message = "Invalid IP Address!"
+
     def handle_join_game(self):
         """Displays the join game screen."""
 
+        if self._client is None:
+
+            pyray.draw_text(
+                "ENTER HOST IP ADDRESS",
+                50, 50, 30, raylib.WHITE
+            )
+
+            self._ip_input_box.enable_input_box()
+
+            if self._ip_input_box._enter_is_pressed:
+
+                host_ip = self._ip_input_box._text_to_save
+
+                self.join_host_server(host_ip)
+
+                self._ip_input_box.reset_input_box()
+
+        else:
+            pyray.draw_text(
+                "WAITING FOR HOST TO START",
+                50, 50, 30, raylib.WHITE
+            )
+
         pyray.draw_text(
-            "ENTER HOST IP ADDRESS",
-            50, 50, 30, raylib.WHITE
+            self._connection_message,
+            50, 100, 24, raylib.LIGHTGRAY
         )
 
         self._menu.run_join_game_menu()
+
+        if self._menu._menu_state_stack.top() == "multiplayer":
+            self.disconnect_guest()
 
     def handle_options_menu(self):
         """
