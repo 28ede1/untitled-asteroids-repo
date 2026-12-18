@@ -994,7 +994,9 @@ class SpaceGame:
         self._is_host = True
         self._player_name = "Host"
 
-        self._host_ip = socket.gethostbyname(socket.gethostname())
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            self._host_ip = s.getsockname()[0]
 
         self._client = xmlrpc.client.ServerProxy(
             "http://localhost:8888"
