@@ -192,12 +192,12 @@ class Menu:
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["options"].get_rectangle()
         ):
-            self._menu_state_stack.push("multiplayer")
+            self._menu_state_stack.push("options")
             self.play_button_click_sfx()
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["multiplayer"].get_rectangle()
         ): 
-            self._menu_state_stack.push("options")
+            self._menu_state_stack.push("multiplayer")
             self.play_button_click_sfx()
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["exit"].get_rectangle()
