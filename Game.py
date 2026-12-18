@@ -1124,7 +1124,11 @@ class SpaceGame:
         self._client.start()
 
     def handle_join_game(self):
-
+        """
+        First checks to see whether guest client connected but ran into an error.
+        If guest has not connected, it makes a threaded client for sending and receiving game state information,
+        before drawing the guest ship on screen.
+        """
 
         if self._client is not None:
 
