@@ -128,6 +128,12 @@ class Menu:
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
+        self._buttons["start server"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 300* SCALE_FACTOR, 40 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
+        )
+
+
+
     def draw_title(self):
         """
         Draws the title of the game in the center of the screen.
@@ -372,8 +378,15 @@ class Menu:
 
         self.check_button_clicks_optimized()
 
-    def run_host_game_menu(self):
+    def run_host_game_menu(self, ishost):
         """Draws buttons for the host waiting lobby."""
+
+        if ishost:
+            self._buttons["start server"].draw_button(
+                RED, BLACK,
+                Vector2(ADJUSTED_WIDTH - 400 * SCALE_FACTOR,
+                        550 * SCALE_FACTOR)
+            )
 
         self._buttons["back"].draw_button(
             RED, BLACK,
