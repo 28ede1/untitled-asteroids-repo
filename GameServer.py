@@ -37,7 +37,7 @@ class GameServer:
             return False
 
         if name == "Guest":
-            self.last_gues_update_time = time.monotonic()
+            self.last_guest_update_time = time.monotonic()
 
         self.gamestate[name] = player
 
