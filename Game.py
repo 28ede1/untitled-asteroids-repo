@@ -1063,20 +1063,11 @@ class SpaceGame:
 
         self._client.start()
 
-        player = {
-            "x": self._player.get_position().x,
-            "y": self._player.get_position().y
-        }
-
-        self._client.gameserver.AddPlayer(
-            self._player_name, player
-        )
-
     def stop_host_server(self):
         """Stops the server and resets multiplayer variables."""
 
         if self._client is not None:
-            self._client.stop.set()
+            self._client.running = False
 
         if self._server is not None:
             self._server.shutdown()
@@ -1093,7 +1084,7 @@ class SpaceGame:
     def disconnect_guest(self):
         """Removes the guest from the host's server."""
         if self._client is not None:
-            self._client.stop.set()
+            self._client.running = False
 
         self._client = None
         self._player_name = None
@@ -1133,6 +1124,7 @@ class SpaceGame:
         self._client.start()
 
     def handle_join_game(self):
+
 
         if self._client is not None:
 
