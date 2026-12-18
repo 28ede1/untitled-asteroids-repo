@@ -98,6 +98,8 @@ class SpaceGame:
             "options": self.handle_options_menu,
             "start_game": self.handle_start_game,
             "loading_screen": self.handle_loading_screen,
+            "host_game": self.handle_host_game,
+            "join_game": self.handle_join_game,
         }
 
     def start_music(self):
@@ -922,7 +924,33 @@ class SpaceGame:
         self._menu.run_leaderboard_menu()
     
     def handle_multiplayer_menu(self):
-        pass
+        self._menu.run_multiplayer_menu()
+
+    def handle_host_game(self):
+        """Displays the host's waiting lobby."""
+
+        direction = self._player.handle_input()
+        self._player.move(direction)
+        self._player.check_window_boundaries()
+        self._player.draw_spaceship()
+
+        pyray.draw_text(
+            "WAITING FOR PLAYERS (1/2)",
+            50, 50, 30, raylib.WHITE
+        )
+
+        self._menu.run_host_game_menu()
+
+    def handle_join_game(self):
+        """Displays the join game screen."""
+
+        pyray.draw_text(
+            "ENTER HOST IP ADDRESS",
+            50, 50, 30, raylib.WHITE
+        )
+
+        self._menu.run_join_game_menu()
+
     def handle_options_menu(self):
         """
         Handles the options menu, including drawing difficulty information and handling user input for difficulty and whether to erase data.

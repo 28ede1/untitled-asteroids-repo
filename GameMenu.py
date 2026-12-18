@@ -32,6 +32,8 @@ class Menu:
             "leaderboard": self.leaderboard_buttons_handling,
             "options": self.options_buttons_handling,
             "multiplayer": self.multiplayer_buttons_handling,
+            "join_game": self.join_game_buttons_handling,
+            "host_game": self.host_game_buttons_handling
         }
 
     def score_sort(self, entry):
@@ -113,6 +115,17 @@ class Menu:
         )
         self._buttons["erase file"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 750), 200 * SCALE_FACTOR, 50 * SCALE_FACTOR, "ERASE SAVE", game_assets.get_asset_font("slkscreb.ttf"), 20 * SCALE_FACTOR
+        )
+
+        self._buttons["host game"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 450), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "HOST GAME", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
+        )      
+
+        self._buttons["join game"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 550), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "JOIN GAME", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
+        )
+
+        self._buttons["back"] = Button(Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
     def draw_title(self):
@@ -233,7 +246,44 @@ class Menu:
                 self.play_button_click_sfx()
 
     def multiplayer_buttons_handling(self):
-        pass
+        """Check clicks for buttons on multiplayer menu."""
+
+        if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["host game"].get_rectangle()
+        ):
+            self._menu_state_stack.push("host_game")
+            self.play_button_click_sfx()
+
+        elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["join game"].get_rectangle()
+        ):
+            self._menu_state_stack.push("join_game")
+            self.play_button_click_sfx()
+
+        elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["main menu"].get_rectangle()
+        ):
+            self._menu_state_stack.pop()
+            self.play_button_click_sfx()
+
+    def host_game_buttons_handling(self):
+        """Check clicks for buttons on host game screen."""
+
+        if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["back"].get_rectangle()
+        ):
+            self._menu_state_stack.pop()
+            self.play_button_click_sfx()
+
+
+    def join_game_buttons_handling(self):
+        """Check clicks for buttons on join game screen."""
+
+        if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["back"].get_rectangle()
+        ):
+            self._menu_state_stack.pop()
+            self.play_button_click_sfx()
 
     def leaderboard_buttons_handling(self):
         """Check clicks for buttons on leaderboard menu."""
@@ -274,7 +324,7 @@ class Menu:
         """
         Runs the leaderboard menu by drawing the 'main menu' button and displaying leaderboard stats.
         """
-        self._buttons["main menu"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 280 * SCALE_FACTOR, 650 * SCALE_FACTOR))
+        self._buttons["main menu"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 650 * SCALE_FACTOR))
         # self.check_button_clicks()
         self.check_button_clicks_optimized()
         self.draw_leaderboard_stats()
@@ -305,12 +355,44 @@ class Menu:
         This function runs the options menu by drawing buttons and checking for button clicks.
         It allows the player to go back to the main menu or access difficulty settings.
         """
-        self._buttons["main menu"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 280 * SCALE_FACTOR, 650 * SCALE_FACTOR))
-        self._buttons["difficulty"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 280 * SCALE_FACTOR, 150 * SCALE_FACTOR))
+        self._buttons["main menu"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 650 * SCALE_FACTOR))
+        self._buttons["difficulty"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 150 * SCALE_FACTOR))
         self._buttons["erase file"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH - 300, 650 * SCALE_FACTOR))
         # self.check_button_clicks()
         self.check_button_clicks_optimized()
 
+    def run_multiplayer_menu(self):
+        """
+        This function runs the multiplayer menu, drawing the host and join game buttons, checking for clicks,
+        and allowing the user to go back to the main menu.
+        """
+        self._buttons["host game"].draw_button( RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 250 * SCALE_FACTOR))
+        self._buttons["join game"].draw_button( RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 350 * SCALE_FACTOR))
+        self._buttons["main menu"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 450 * SCALE_FACTOR))
+
+        self.check_button_clicks_optimized()
+
+    def run_host_game_menu(self):
+        """Draws buttons for the host waiting lobby."""
+
+        self._buttons["back"].draw_button(
+            RED, BLACK,
+            Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR,
+                    650 * SCALE_FACTOR)
+        )
+
+        self.check_button_clicks_optimized()
+
+    def run_join_game_menu(self):
+        """Draws buttons for the join game screen."""
+
+        self._buttons["back"].draw_button(
+            RED, BLACK,
+            Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR,
+                    650 * SCALE_FACTOR)
+        )
+
+        self.check_button_clicks_optimized()
 
 class Button:
     """
