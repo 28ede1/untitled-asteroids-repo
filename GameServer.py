@@ -1,5 +1,6 @@
 from xmlrpc.server import SimpleXMLRPCServer, SimpleXMLRPCRequestHandler
 import threading
+import time
 
 class AnyPathHandler(SimpleXMLRPCRequestHandler):
     rpc_paths = ()
@@ -15,7 +16,19 @@ class GameServer:
         self.game_started = False
         self.max_players = 2
 
+        # stores the last time the server heard from the guest
+        # used for determining when a guest client disconnected unexpectedly
+        self.last_guest_update_time = 0
+
     def AddPlayer(self, name, player):
+        """
+        Adds a guest client to be tracked by the server. 
+        Since only two players are expected to share the same,
+        the server first removes clients who have been unresponsive for a few 
+        seconds, before adding a new player.
+        """
+
+        self.expire_guest()
 
         if name in self.gamestate:
             return False
@@ -23,11 +36,17 @@ class GameServer:
         if len(self.gamestate) >= self.max_players:
             return False
 
+        if name == "Guest":
+            self.last_gues_update_time = time.monotonic()
+
         self.gamestate[name] = player
+
         return True
 
     def RemovePlayer(self, name):
-
+        """
+        Removes a player from being tracked in the gamestate.
+        """
         if name in self.gamestate:
             self.gamestate.pop(name)
             return True
@@ -35,12 +54,21 @@ class GameServer:
         return False
 
     def UpdateServerState(self, name, xcord, ycord):
+        """
+        Disconnects (removes) unresponsive guests, 
+        updates the position to the given cords in the gamestate for an active guest.
+        """
+        self.expire_guest()
+
+        if name == "Guest":
+            self.last_guest_update_time = time.monotonic()
+
         self.gamestate[name]["x"] = xcord
         self.gamestate[name]["y"] = ycord
 
         return self.gamestate
 
-    def GetClientState(self):
+    def GetGameState(self):
         return self.gamestate
 
     def GetPlayerCount(self):
@@ -56,6 +84,17 @@ class GameServer:
             return True
 
         return False
+    
+    def expire_guest(self): 
+        """
+        Essentially disconnects connected clients who have not sent responses
+        for more than 5 seconds.
+        """
+        if "Guest" in self.gamestate:
+
+            if time.monotonic() - self.last_guest_update_time > 5:
+                self.RemovePlayer("Guest")
+
 
 def StartServer():
     """
@@ -70,7 +109,7 @@ def StartServer():
     server.register_function(gameserver.AddPlayer, "gameserver.AddPlayer")
     server.register_function(gameserver.RemovePlayer, "gameserver.RemovePlayer")
     server.register_function(gameserver.UpdateServerState, "gameserver.UpdateServerState")
-    server.register_function(gameserver.GetClientState, "gameserver.GetClientState")
+    server.register_function(gameserver.GetGameState, "gameserver.GetGameState")
     server.register_function(gameserver.GetPlayerCount, "gameserver.GetPlayerCount")
     server.register_function(gameserver.GetGameStatus, "gameserver.GetGameStatus")
 

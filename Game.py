@@ -14,6 +14,9 @@ import GameServer
 import xmlrpc.client
 import socket
 import ipaddress
+import PlayerClient
+
+
 
 class SpaceGame:
     """
@@ -108,9 +111,10 @@ class SpaceGame:
 
         # client/server architecture instance variables
 
-        self._server = None
-        self._gameserver = None
-        self._client = None
+        self._server = None #server listening for requests
+        self._gameserver = None #manages shared game state
+        self._client = None #client that communicates with server
+
         self._player_name = None
         self._host_ip = None
         self._is_host = False
@@ -958,18 +962,68 @@ class SpaceGame:
     def handle_multiplayer_menu(self):
         self._menu.run_multiplayer_menu()
 
-    def handle_host_game(self):
-        """Displays the host's waiting lobby."""
-
-        if self._server is None:
-            self.start_host_server()
+    def draw_lobby_players(self):
+        """Moves the local spaceship and client spaceship and draws all connected players (after gamestate has been retrieved by the server)."""
 
         direction = self._player.handle_input()
+
+        # local movement
         self._player.move(direction)
         self._player.check_window_boundaries()
         self._player.draw_spaceship()
 
-        self._player_count = self._client.gameserver.GetPlayerCount()
+        # movement to send to server
+        position = self._player.get_position()
+        self._client.position = (position.x, position.y)
+
+        players = self._client.players
+
+        self._player_count = len(players)
+
+        for name, player in players.items():
+
+            if name == self._player_name:
+                continue
+
+            texture = self._player.get_texture()
+            size = self._player.get_size()
+
+            source_rect = pyray.Rectangle(
+                0, 0,
+                texture.width,
+                texture.height
+            )
+
+            destination_rect = pyray.Rectangle(
+                player["x"],
+                player["y"],
+                size.x,
+                size.y
+            )
+
+            pyray.draw_texture_pro(
+                texture,
+                source_rect,
+                destination_rect,
+                pyray.Vector2(),
+                0,
+                raylib.SKYBLUE
+            )
+
+            pyray.draw_text(
+                name,
+                int(player["x"]),
+                int(player["y"]) - 25,
+                20,
+                raylib.WHITE
+            )
+
+    def handle_host_game(self):
+        """ Draws the host game lobby and players after server sends game state information"""
+        if self._server is None:
+            self.start_host_server()
+
+        self.draw_lobby_players()
 
         pyray.draw_text(
             f"WAITING FOR PLAYERS ({self._player_count}/2)",
@@ -978,12 +1032,13 @@ class SpaceGame:
 
         pyray.draw_text(
             f"HOST IP: {self._host_ip}",
-            50, 100, 30, raylib.WHITE
+            50, 100, 24, raylib.LIGHTGRAY
         )
 
         self._menu.run_host_game_menu()
-
-        if self._menu._menu_state_stack.top() != "host_game":
+        
+        # handles terminating server when not in the host game menu
+        if self._menu._menu_state_stack.top() == "multiplayer":
             self.stop_host_server()
 
     def start_host_server(self):
@@ -998,9 +1053,15 @@ class SpaceGame:
             s.connect(("8.8.8.8", 80))
             self._host_ip = s.getsockname()[0]
 
-        self._client = xmlrpc.client.ServerProxy(
-            "http://localhost:8888"
+        position = self._player.get_position()
+
+        self._client = PlayerClient.LobbyClient(
+            "127.0.0.1",
+            self._player_name,
+            (position.x, position.y)
         )
+
+        self._client.start()
 
         player = {
             "x": self._player.get_position().x,
@@ -1013,6 +1074,9 @@ class SpaceGame:
 
     def stop_host_server(self):
         """Stops the server and resets multiplayer variables."""
+
+        if self._client is not None:
+            self._client.stop.set()
 
         if self._server is not None:
             self._server.shutdown()
@@ -1028,55 +1092,67 @@ class SpaceGame:
 
     def disconnect_guest(self):
         """Removes the guest from the host's server."""
-
         if self._client is not None:
-
-            try:
-                self._client.gameserver.RemovePlayer(
-                    self._player_name
-                )
-
-            except (OSError, xmlrpc.client.Error):
-                pass
+            self._client.stop.set()
 
         self._client = None
         self._player_name = None
         self._host_ip = None
+        self._player_count = 0
         self._connection_message = ""
 
-        self._ip_input_box.reset_input_box()
+        self._ip_input_box.reset_input_box()    
 
     def join_host_server(self, host_ip):
-        """Connects the guest to the host's XML-RPC server."""
+        """Attempts to connect the guest to the host."""
+
         try:
             ipaddress.IPv4Address(host_ip)
 
-            client = xmlrpc.client.ServerProxy(
-                f"http://{host_ip}:8888"
-            )
-
-            player = {
-                "x": self._player.get_position().x,
-                "y": self._player.get_position().y
-            }
-
-            joined = client.gameserver.AddPlayer("Guest", player)
-
-            if joined:
-                self._client = client
-                self._player_name = "Guest"
-                self._host_ip = host_ip
-                self._is_host = False
-                self._connection_message = "Connected to host successfull!"
-
-            else:
-                self._connection_message = "Full lobby!"
-
         except ValueError:
-            self._connection_message = "Invalid IP Address!"
+            self._connection_message = "Invalid IP address"
+            return
+
+        self._player_name = "Guest"
+        self._host_ip = host_ip
+        self._is_host = False
+
+        position = self._player.get_position()
+
+        position.x = Settings.ADJUSTED_WIDTH * 0.75
+        position.y = Settings.ADJUSTED_HEIGHT / 2
+
+        self._client = PlayerClient.LobbyClient(
+            host_ip,
+            self._player_name,
+            (position.x, position.y)
+        )
+
+        self._connection_message = "Connecting..."
+
+        self._client.start()
 
     def handle_join_game(self):
-        """Displays the join game screen."""
+
+        if self._client is not None:
+
+            if self._client.error == "Disconnected":
+                self.disconnect_guest()
+
+                stack = self._menu._menu_state_stack
+
+                while not stack.isEmpty() and stack.top() != "main_menu":
+                    stack.pop()
+
+                if stack.isEmpty():
+                    stack.push("main_menu")
+
+                return
+
+            elif self._client.error:
+                error = self._client.error
+                self.disconnect_guest()
+                self._connection_message = error
 
         if self._client is None:
 
@@ -1095,16 +1171,29 @@ class SpaceGame:
 
                 self._ip_input_box.reset_input_box()
 
+            pyray.draw_text(
+                self._connection_message,
+                int(Settings.ADJUSTED_WIDTH / 2 - 240 * Settings.SCALE_FACTOR),
+                int(330 * Settings.SCALE_FACTOR),
+                24,
+                raylib.RED
+            )
+
+        elif not self._client.players:
+
+            pyray.draw_text(
+                "CONNECTING...",
+                50, 50, 30, raylib.WHITE
+            )
+
         else:
+
+            self.draw_lobby_players()
+
             pyray.draw_text(
                 "WAITING FOR HOST TO START",
                 50, 50, 30, raylib.WHITE
             )
-
-        pyray.draw_text(
-            self._connection_message,
-            50, 100, 24, raylib.LIGHTGRAY
-        )
 
         self._menu.run_join_game_menu()
 
@@ -1163,6 +1252,13 @@ class SpaceGame:
         Performs cleanup when the game loop ends:
         unload assets and close the window.
         """
+
+        if self._is_host:
+            self.stop_host_server()
+
+        elif self._client is not None:
+            self.disconnect_guest()
+
         Assets.game_assets.unload()
         pyray.close_audio_device()
         pyray.close_window()

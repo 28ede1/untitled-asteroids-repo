@@ -124,8 +124,8 @@ class Menu:
         self._buttons["join game"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 550), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "JOIN GAME", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
-
-        self._buttons["back"] = Button(Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
+        self._buttons["back"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
     def draw_title(self):
