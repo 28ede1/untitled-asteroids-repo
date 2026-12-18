@@ -94,6 +94,7 @@ class SpaceGame:
             "main_menu": self.handle_main_menu,
             "death_menu": self.handle_death_menu,
             "leaderboard": self.handle_leaderboard_menu,
+            "multiplayer": self.handle_multiplayer_menu,
             "options": self.handle_options_menu,
             "start_game": self.handle_start_game,
             "loading_screen": self.handle_loading_screen,
@@ -919,7 +920,9 @@ class SpaceGame:
         Handles the leaderboard menu logic, drawing the leaderboard.
         """
         self._menu.run_leaderboard_menu()
-
+    
+    def handle_multiplayer_menu(self):
+        pass
     def handle_options_menu(self):
         """
         Handles the options menu, including drawing difficulty information and handling user input for difficulty and whether to erase data.

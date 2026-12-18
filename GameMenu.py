@@ -31,6 +31,7 @@ class Menu:
             "death_menu": self.death_menu_buttons_handling,
             "leaderboard": self.leaderboard_buttons_handling,
             "options": self.options_buttons_handling,
+            "multiplayer": self.multiplayer_buttons_handling,
         }
 
     def score_sort(self, entry):
@@ -86,20 +87,27 @@ class Menu:
         Creates all buttons for the menu with their positions, sizes, and text.
         """
         self._buttons["start"] = Button(
-            Vector2(ADJUSTED_WIDTH / 2 - 310, 450), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 450), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "SINGLE PLAYER", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
         self._buttons["stats"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 550), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "LEADERBOARD", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
-        self._buttons["exit"] = Button(
-            Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "EXIT", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
+
+        self._buttons["multiplayer"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "MULTIPLAYER", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
+
+        self._buttons["exit"] = Button(
+            Vector2(ADJUSTED_WIDTH / 2 - 310, 750), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "EXIT", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
+        )
+
         self._buttons["main menu"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 550), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "MAIN MENU", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
         self._buttons["options"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 750), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "OPTIONS", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
+
         self._buttons["difficulty"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 750), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "DIFFICULTY", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR
         )
@@ -184,6 +192,11 @@ class Menu:
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["options"].get_rectangle()
         ):
+            self._menu_state_stack.push("multiplayer")
+            self.play_button_click_sfx()
+        elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["multiplayer"].get_rectangle()
+        ): 
             self._menu_state_stack.push("options")
             self.play_button_click_sfx()
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
@@ -219,6 +232,9 @@ class Menu:
                 self._erase_file_clicked = True
                 self.play_button_click_sfx()
 
+    def multiplayer_buttons_handling(self):
+        pass
+
     def leaderboard_buttons_handling(self):
         """Check clicks for buttons on leaderboard menu."""
         if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
@@ -246,9 +262,10 @@ class Menu:
         """
 
         self._buttons["start"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 250 * SCALE_FACTOR))
-        self._buttons["stats"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 350 * SCALE_FACTOR))
-        self._buttons["options"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 450 * SCALE_FACTOR))
-        self._buttons["exit"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 550 * SCALE_FACTOR))
+        self._buttons["multiplayer"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 350 * SCALE_FACTOR))
+        self._buttons["stats"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 450 * SCALE_FACTOR))
+        self._buttons["options"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 550 * SCALE_FACTOR))
+        self._buttons["exit"].draw_button(RED, BLACK, Vector2(ADJUSTED_WIDTH / 2 - 240 * SCALE_FACTOR, 650 * SCALE_FACTOR))
         self.draw_title()
         # self.check_button_clicks()
         self.check_button_clicks_optimized()
