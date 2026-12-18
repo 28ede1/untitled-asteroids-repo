@@ -10,6 +10,10 @@ import Settings
 import raylib
 import pyray
 import WeatherApiFake
+import GameServer
+import xmlrpc.client
+import socket
+import ipaddress
 
 class SpaceGame:
     """
@@ -94,10 +98,41 @@ class SpaceGame:
             "main_menu": self.handle_main_menu,
             "death_menu": self.handle_death_menu,
             "leaderboard": self.handle_leaderboard_menu,
+            "multiplayer": self.handle_multiplayer_menu,
             "options": self.handle_options_menu,
             "start_game": self.handle_start_game,
             "loading_screen": self.handle_loading_screen,
+            "host_game": self.handle_host_game,
+            "join_game": self.handle_join_game,
         }
+
+        # client/server architecture instance variables
+
+        self._server = None
+        self._gameserver = None
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._is_host = False
+        self._player_count = 0
+
+        self._ip_input_box = GameInputBox.InputBox(
+            pyray.Vector2(
+                Settings.ADJUSTED_WIDTH / 2 - 240 * Settings.SCALE_FACTOR,
+                250 * Settings.SCALE_FACTOR
+            ),
+            Assets.game_assets.get_asset_font("slkscr.ttf"),
+            30 * Settings.SCALE_FACTOR,
+            470 * Settings.SCALE_FACTOR,
+            60 * Settings.SCALE_FACTOR,
+            15,
+            raylib.RED,
+            raylib.WHITE,
+            raylib.BLACK,
+            "Enter Host IP"
+        )
+
+        self._connection_message = ""
 
     def start_music(self):
         """Starts the game music if it's not already playing."""
@@ -131,15 +166,19 @@ class SpaceGame:
         pyray.set_sound_volume(collect, 0.2)
         pyray.play_sound(collect)
 
-    def collect_item(self, item, collect_sfx):
+    def collect_item(self, item):
         """Helper function to handle power-up collection effects and audio."""
-        self.play_collection_sfx(collect_sfx)
         self._power_ups.remove(item)
 
     def play_collection_sfx(self, collect_sfx):
         sound = Assets.game_assets.get_asset_sound(collect_sfx)
         pyray.set_sound_volume(sound, 0.5)
         pyray.play_sound(sound)
+    
+    def play_explosion_sfx(self):
+        explosion = Assets.game_assets.get_asset_sound("explosion.ogg")
+        pyray.set_sound_volume(explosion, 0.1)
+        pyray.play_sound(explosion)
 
     def update_leaderboard_list(self):
         """Save player score and time lasted to leaderboard."""
@@ -267,43 +306,46 @@ class SpaceGame:
         """Manages the twinkling stars background effect."""
         for star in self._stars_list:
             star.dynamically_grow()
-            star.movement_update(pyray.Vector2(0, 0), 0, pyray.Vector2(0, 0), (255,255,255,255))
+            star.move(pyray.Vector2(0, 0))
+            star.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
 
     def draw_treasure(self):
         """
-        Spawns treasure with value-weighted randomness.
-        Common items (iron) appear more frequently than rare items (diamonds).
-        Treasures fall vertically through space.
+        Draws a treasure object.
         """
-        self.create_treasure()
-        self.handle_treasure_deletion()
+        for treasure in self._treasure:
+            treasure.draw_sprite(
+                0, pyray.Vector2(), pyray.WHITE
+            )
 
-    def draw_asteroids(self):
+    def update_asteroids(self):
         """
         Spawns and manages asteroids with type probabilities determined
         by temperature. Different asteroid types imply unique behaviors:
         fiery (more damage), icy (freezing effect), and normal.
         Asteroids rotate as they move across screen
         """
+
         self.create_asteroids()
         for asteroid in self._asteroids_list[:]:
             asteroid.dynamically_rotate()
-            asteroid.project_asteroid()
+            asteroid.move()
         self.handle_asteroid_deletion()
+
+    def draw_asteroids(self):
+        """
+        Draws asteroids on the screen.
+        """
+        for asteroid in self._asteroids_list:
+            asteroid.draw_asteroid()
 
     def draw_power_ups(self):
         """
-        Spawns power-ups with weighted probabilities based on usefulness.
-        Each power-up type has unique spawn locations and movement patterns:
-        - O2: spawns from top, moves down
-        - Ammo: spawns from left, moves right
-        - Health: spawns from right, moves left
-        The varied item movement patterns require careful player movement to collect
-        power ups. Powerups are deleted when they leave the screen.
+        Draws a power ups on screen
         """
 
-        self.create_power_up()
-        self.handle_power_up_deletion()
+        for power_up in self._power_ups:
+            power_up.draw_sprite(0, pyray.Vector2(0, 0), (255,255,255,255))
 
     def create_treasure(self):
         """
@@ -422,13 +464,23 @@ class SpaceGame:
                 select_pwrup_stats["class"](select_pwrup_stats["pos"], pwrup_speed, select_pwrup_stats["direction"])
             )
 
+    def update_treasure(self):
+        """
+        Creates and manages the movement of treasure, deleting treasures that fall off screen
+        """
+        self.create_treasure()
+
+        for treasure in self._treasure:
+            treasure.move()
+
+        self.handle_treasure_deletion()
+
     def handle_treasure_deletion(self):
         """
         Updates the position of each treasure as it falls and removes it if it falls off the screen.
         """
         for treasure in self._treasure[:]:
             # remove treasure objects as they exit the sides of the screens
-            treasure.movement_update(treasure.get_direction(), 0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = treasure.get_position()
             if pos.y > Settings.ADJUSTED_HEIGHT:
                 self._treasure.remove(treasure)
@@ -445,16 +497,27 @@ class SpaceGame:
             if pos.y > Settings.ADJUSTED_HEIGHT or (pos.x < -15 or pos.x > Settings.ADJUSTED_WIDTH + 30):
                 self._asteroids_list.remove(asteroid)
 
+    def update_power_ups(self):
+        """
+        Creates and manages the movement of power ups, deleting power ups
+        that go off screen.
+        """
+        
+        self.create_power_up()
+
+        for power_up in self._power_ups:
+            # each power up has a different movement pattern
+            power_up.move(power_up.get_direction())
+        
+        self.handle_power_up_deletion()
+
     def handle_power_up_deletion(self):
         """
         Updates the position of each power differently based on type.
         remove powerup if it goes off the screen.
         """
         for power_up in self._power_ups[:]:
-            # Note: Movement update of each power_up is initilized differently to change movement
-            power_up.movement_update(power_up.get_direction(), 0, pyray.Vector2(0, 0), (255,255,255,255))
             pos = power_up.get_position()
-
             if isinstance(power_up, Sprites.O2_PowerUP):
                 if pos.y > Settings.ADJUSTED_HEIGHT:
                     self._power_ups.remove(power_up)
@@ -493,18 +556,24 @@ class SpaceGame:
         if texture == Assets.game_assets.get_asset_texture("fiery_meteor.png"):
             for i in range(3):
                 self._player.take_damage()
-            self.play_damage_sfx()
+            return "damage"
 
         # Icy meteors freeze player and deal single damage
         elif texture == Assets.game_assets.get_asset_texture("icy_meteor.png"):
-            self._player.freeze_player()
-            self._player.take_damage()
+            newly_frozen = self._player.freeze_player()
+
+            self._player.take_damage()  
+
+            if newly_frozen: 
+                return "freeze"
+            return None
+
 
         # Normal meteors deal double damage
         else:
             for i in range(2):
                 self._player.take_damage()
-            self.play_damage_sfx()
+            return "damage"
 
     def check_player_death(self):
         """
@@ -580,8 +649,14 @@ class SpaceGame:
             or pyray.check_collision_circle_line(center, radius, v2, v3)
         ):
             self._player.get_player_points().reset_multiplier()
-            self.deal_player_damage(asteroid.get_texture())
+
+            asteroid_hit_event = self.deal_player_damage(asteroid.get_texture())
             self._asteroids_list.remove(asteroid)
+
+            if asteroid_hit_event == "damage":
+                self.play_damage_sfx()
+            elif asteroid_hit_event == "freeze":
+                self._player.play_freeze_sfx()
 
     def check_asteroid_laser_collision(self, asteroid):
         """
@@ -610,7 +685,16 @@ class SpaceGame:
 
         if pyray.check_collision_recs(power_up_hitbox, player_hitbox):
             # O2 requires unlocking first (shoot to unlock
-            self.increase_player_stats(powerup)
+            event = self.increase_player_stats(powerup)
+
+            if event == "oxygen_collected":
+                self.play_collection_sfx("bubble.ogg")
+
+            elif event == "ammo_collected":
+                self.play_collection_sfx("ammo_collect.ogg")
+
+            elif event == "health_collected":
+                self.play_collection_sfx("heart_collect.ogg")
 
     def check_laser_O2_powerup_collision(self, powerup):
         """
@@ -628,12 +712,11 @@ class SpaceGame:
                 and powerup.get_lock_status() == True
                 and pyray.check_collision_recs(power_up_hitbox, laser_hitbox)
             ):
-                explosion = Assets.game_assets.get_asset_sound("explosion.ogg")
-                pyray.set_sound_volume(explosion, 0.1)
-                pyray.play_sound(explosion)
                 # So that player can now collect oxygen bubble
                 powerup.change_lock_status(False)
                 self._player._laser_projectiles.remove(laser)
+                return True
+        return False
 
     def asteroid_collision_check(self):
         """
@@ -646,7 +729,7 @@ class SpaceGame:
         If asteroids collide with the lasers, delete the laser, NOT the asteroid.
         """
 
-        for asteroid in self._asteroids_list:
+        for asteroid in self._asteroids_list[:]:
             self.check_asteroid_player_collision(asteroid)
             self.check_asteroid_laser_collision(asteroid)
 
@@ -660,9 +743,10 @@ class SpaceGame:
         This causes the player to have to make strategic decisions around oxygen management.
         """
 
-        for powerup in self._power_ups:
+        for powerup in self._power_ups[:]:
             self.check_player_powerup_collision(powerup)
-            self.check_laser_O2_powerup_collision(powerup)
+            if self.check_laser_O2_powerup_collision(powerup):
+                self.play_explosion_sfx()
 
     def treasure_collision_check(self):
         """
@@ -683,6 +767,7 @@ class SpaceGame:
 
             if pyray.check_collision_recs(treasure_hitbox, player_hitbox):
                 self.increase_player_points(treasure, treasure_points)
+                self._play_treasure_collect_sfx()
 
     def increase_player_stats(self, powerup):
         """
@@ -690,24 +775,29 @@ class SpaceGame:
         increase ammo, health, or oxygen, award points and increase score multiplier.
         Remove powerup from the powerup list.
         """
-        if isinstance(powerup, Sprites.O2_PowerUP) and powerup.get_lock_status() == False:
+        if isinstance(powerup, Sprites.O2_PowerUP):
+            if powerup.get_lock_status():
+                return None
+
             self._player.get_oxygen_meter().increase_oxygen()
-            self.collect_item(powerup, "bubble.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "oxygen_collected"
 
         # Ammo and health can be collected directly
         elif isinstance(powerup, Sprites.Ammo_PowerUP):
             self._player.increase_ammo()
-            self.collect_item(powerup, "ammo_collect.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "ammo_collected"
 
         elif isinstance(powerup, Sprites.HeartCapsule_PowerUP):
             self._player.increase_health()
-            self.collect_item(powerup, "heart_collect.ogg")
-            self._player.get_player_points().increase_points(50)
-            self._player.get_player_points().increase_multiplier(0.1)
+            event = "health_collected"
+        else:
+            return None
+
+        self.collect_item(powerup)
+        self._player.get_player_points().increase_points(50)
+        self._player.get_player_points().increase_multiplier(0.1)
+
+        return event
 
     def create_power_up_hitbox(self, powerup):
         """
@@ -731,7 +821,6 @@ class SpaceGame:
         Handles the actions when a treasure is collected, plays the collection sound.
         removes the treasure, and increases the player's points and player's score multiplier.
         """
-        self._play_treasure_collect_sfx()
         self._treasure.remove(treasure)
         treasure_texture = treasure.get_texture()
         self._player.get_player_points().increase_points(treasure_points[treasure_texture])
@@ -743,19 +832,27 @@ class SpaceGame:
         self.powerup_collision_check()
         self.treasure_collision_check()
 
-    def spawn_obstacles_collectibles(self):
-        """Manages the spawning of all game elements."""
+    def update_world(self):
+        """ Updates position of all game objects """
         self.initiate_asteroid_spawning_mechanics()
+        self.update_asteroids()
+        self.update_treasure()
+        self.update_power_ups()
+
+    def draw_world(self):
+        """ Draws all game objects """
         self.draw_asteroids()
         self.draw_power_ups()
         self.draw_treasure()
         self.draw_outer_space()
-
+        
     def initialize_game(self):
         """Main game loop content - updates all game elements each frame."""
-        self.spawn_obstacles_collectibles()
+        self.update_world()
+        self.draw_world()
         self._player.initialize_player_mechanics()
         self._game_clock.run_clock()
+        self._game_clock.draw_time()
         self.initialize_collision_checks()
         self.start_music()
         pyray.update_music_stream(self._game_music)
@@ -857,6 +954,160 @@ class SpaceGame:
         Handles the leaderboard menu logic, drawing the leaderboard.
         """
         self._menu.run_leaderboard_menu()
+    
+    def handle_multiplayer_menu(self):
+        self._menu.run_multiplayer_menu()
+
+    def handle_host_game(self):
+        """Displays the host's waiting lobby."""
+
+        if self._server is None:
+            self.start_host_server()
+
+        direction = self._player.handle_input()
+        self._player.move(direction)
+        self._player.check_window_boundaries()
+        self._player.draw_spaceship()
+
+        self._player_count = self._client.gameserver.GetPlayerCount()
+
+        pyray.draw_text(
+            f"WAITING FOR PLAYERS ({self._player_count}/2)",
+            50, 50, 30, raylib.WHITE
+        )
+
+        pyray.draw_text(
+            f"HOST IP: {self._host_ip}",
+            50, 100, 30, raylib.WHITE
+        )
+
+        self._menu.run_host_game_menu()
+
+        if self._menu._menu_state_stack.top() != "host_game":
+            self.stop_host_server()
+
+    def start_host_server(self):
+        """Starts the XML-RPC server and connects the host."""
+
+        self._server, self._gameserver = GameServer.StartServer()
+
+        self._is_host = True
+        self._player_name = "Host"
+
+        self._host_ip = socket.gethostbyname(socket.gethostname())
+
+        self._client = xmlrpc.client.ServerProxy(
+            "http://localhost:8888"
+        )
+
+        player = {
+            "x": self._player.get_position().x,
+            "y": self._player.get_position().y
+        }
+
+        self._client.gameserver.AddPlayer(
+            self._player_name, player
+        )
+
+    def stop_host_server(self):
+        """Stops the server and resets multiplayer variables."""
+
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+
+        self._server = None
+        self._gameserver = None
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._is_host = False
+        self._player_count = 0
+
+    def disconnect_guest(self):
+        """Removes the guest from the host's server."""
+
+        if self._client is not None:
+
+            try:
+                self._client.gameserver.RemovePlayer(
+                    self._player_name
+                )
+
+            except (OSError, xmlrpc.client.Error):
+                pass
+
+        self._client = None
+        self._player_name = None
+        self._host_ip = None
+        self._connection_message = ""
+
+        self._ip_input_box.reset_input_box()
+
+    def join_host_server(self, host_ip):
+        """Connects the guest to the host's XML-RPC server."""
+        try:
+            ipaddress.IPv4Address(host_ip)
+
+            client = xmlrpc.client.ServerProxy(
+                f"http://{host_ip}:8888"
+            )
+
+            player = {
+                "x": self._player.get_position().x,
+                "y": self._player.get_position().y
+            }
+
+            joined = client.gameserver.AddPlayer("Guest", player)
+
+            if joined:
+                self._client = client
+                self._player_name = "Guest"
+                self._host_ip = host_ip
+                self._is_host = False
+                self._connection_message = "Connected to host successfull!"
+
+            else:
+                self._connection_message = "Full lobby!"
+
+        except ValueError:
+            self._connection_message = "Invalid IP Address!"
+
+    def handle_join_game(self):
+        """Displays the join game screen."""
+
+        if self._client is None:
+
+            pyray.draw_text(
+                "ENTER HOST IP ADDRESS",
+                50, 50, 30, raylib.WHITE
+            )
+
+            self._ip_input_box.enable_input_box()
+
+            if self._ip_input_box._enter_is_pressed:
+
+                host_ip = self._ip_input_box._text_to_save
+
+                self.join_host_server(host_ip)
+
+                self._ip_input_box.reset_input_box()
+
+        else:
+            pyray.draw_text(
+                "WAITING FOR HOST TO START",
+                50, 50, 30, raylib.WHITE
+            )
+
+        pyray.draw_text(
+            self._connection_message,
+            50, 100, 24, raylib.LIGHTGRAY
+        )
+
+        self._menu.run_join_game_menu()
+
+        if self._menu._menu_state_stack.top() == "multiplayer":
+            self.disconnect_guest()
 
     def handle_options_menu(self):
         """

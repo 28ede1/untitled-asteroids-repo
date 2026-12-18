@@ -63,12 +63,19 @@ class Sprite2D:
         """Set sprite texture."""
         self._sprite_texture = texture
 
-    def movement_update(self, direction_vector, rotation, origin, tint):
+    def move(self, direction_vector=None):
         """
-        Updates the sprite's position and draws the sprite based on the updated position and direction.
+        Sets the new position sprite currently is at based on the direction.
+        Continue moving in the same direction if one is not provided
         """
-        self.set_direction(direction_vector)
+        if direction_vector:
+            self.set_direction(direction_vector)
         self.update_pos()
+
+    def draw_sprite(self, rotation, origin, tint):
+        """
+        Draws the sprite at a angle and pivot point specified with a display color
+        """
 
         # The source_rect defines the portion of the texture to draw
         # The dest_rect defines where the sprite will be drawn on the screen
@@ -118,9 +125,14 @@ class Spaceship(Sprite2D):
             self._speed = 200
             self._is_frozen = True
             self._unfreeze_player_timer.activate()
-            freeze = game_assets.get_asset_sound("freeze_sfx.ogg")
-            set_sound_volume(freeze, 0.2)
-            play_sound(freeze)
+            return True
+
+        return False
+
+    def play_freeze_sfx(self):
+        freeze = game_assets.get_asset_sound("freeze_sfx.ogg")
+        set_sound_volume(freeze, 0.2)
+        play_sound(freeze)
 
     def unfreeze_player(self):
         """Restores the player's speed to its normal value and unfreezes them."""
@@ -163,43 +175,36 @@ class Spaceship(Sprite2D):
         Generates health UI by creating heart sprites for each health point and adding them to the health display list.
         """
         sprite_offset = 0  # offset to help position heart sprites next to each other in the UI
-        for i in range(self.get_current_health()):
+        for i in range(self._max_health):
             # create a Heart Sprite and add it to the health_display list to be draw later
             current_heart = HP(Vector2((50 + sprite_offset) * SCALE_FACTOR, 737 * SCALE_FACTOR))
             self._health_display += [current_heart]
             # readjust offset each time based on the hearts size
             sprite_offset += (current_heart.get_size().x + 20) * SCALE_FACTOR
 
-    def display_hp(self):
-        """
-        Displays the health UI (hearts) for the spaceship.
-        """
-        for heart in self._health_display:
+    def display_hp(self, health=None):
+        if health is None:
+            health = self.get_current_health()
+
+        for index, heart in enumerate(self._health_display):
+            heart.switch_heart_texture(index >= health)
             heart.draw_heart()
 
     def take_damage(self):
         """
-        Handles the spaceship taking damage by reducing health and updating the health UI.
+        Handles the spaceship taking damage by reducing health
         """
         if self.get_current_health() > 0:
-            # Switch the right most heart in the UI to be empty sprite texture
-            self._health_display[self.get_current_health() - 1].switch_heart_texture(True)
             self._current_health -= 1
-        else:
-            # Switch the left most heart in the UI to be empty sprite texture
-            self._health_display[self.get_current_health()].switch_heart_texture(True)
 
     def increase_health(self):
         """
-        Increases the spaceship's health by 1 and updates the health UI.
+        Increases the spaceship's health by 1
         """
         if self._current_health < self._max_health:
-            # Switch the right most heart in the UI to filled heart sprite texture
-            self._health_display[self.get_current_health()].switch_heart_texture(False)
             self._current_health += 1
-        else:
-            # Switch the left most heart in the UI to filled heart sprite texture
-            self._health_display[self.get_current_health() - 1].switch_heart_texture(False)
+
+    
 
     def generate_ammo(self):
         """
@@ -209,7 +214,7 @@ class Spaceship(Sprite2D):
         self._ammo_display.clear()
         # use the offset to position ammo in the UI next to each other
         sprite_offset = 0
-        for i in range(self._current_ammo):
+        for i in range(self._max_ammo):
             # create a ammo Sprite and add it to the ammo_display list to be draw later
             current_ammo = Ammo(Vector2((60 * SCALE_FACTOR) + sprite_offset, 600 * SCALE_FACTOR))
             self._ammo_display += [current_ammo]
@@ -217,28 +222,27 @@ class Spaceship(Sprite2D):
 
     def increase_ammo(self):
         """
-        Increases the spaceship's ammo by 1 and updates the ammo UI.
+        Increases the spaceship's ammo by 1
         """
         if self.get_current_ammo() < self._max_ammo:
             self._current_ammo += 1
-            self.generate_ammo()
 
     def remove_ammo(self):
         """
-        Removes one ammo from the spaceship's ammo count and updates the ammo UI.
+        Removes one ammo from the spaceship's ammo count
         """
         if self._current_ammo > 0:
-            self._ammo_display.remove(self._ammo_display[-1])
             self._current_ammo -= 1
-        else:
-            self._ammo_display.remove(self._ammo_display[-1])
 
-    def display_ammo(self):
+    def display_ammo(self, ammo=None):
         """
         Displays the ammo UI (ammo sprites) for the spaceship.
         """
-        for ammo in self._ammo_display:
-            ammo.draw_laser_ammo()
+        if ammo is None:
+            ammo = self.get_current_ammo()
+
+        for ammunition in self._ammo_display[:ammo]:
+            ammunition.draw_laser_ammo()
 
     def get_oxygen_meter(self):
         """Returns the oxygen meter UI for the spaceship."""
@@ -277,62 +281,123 @@ class Spaceship(Sprite2D):
         elif self.get_position().y + y_margin > ADJUSTED_HEIGHT:  # Bottom edge
             self._pos.y = ADJUSTED_HEIGHT - y_margin
 
-    def shoot_laser(self):
+    def play_laser_sfx(self):
         """
-        Handles the laser shooting mechanics. The laser is fired when the spacebar is pressed, and ammo is deducted.
-        Plays a laser sound effect and adds lasers to the projectiles list.
+        Handles playing the shooting laser sfx
         """
-        if is_key_pressed(KEY_SPACE) and len(self.get_lasers()) < 10:
-            if self._current_ammo > 0:
-                beam = game_assets.get_asset_sound("laser.ogg")
-                set_sound_volume(beam, 0.5)
-                play_sound(beam)
-                # create a laser object aligned with the position of the player
-                laser_align_pos = Vector2(self.get_position().x + self.get_texture().width / 2 - 3, self.get_position().y - 30)
-                current_laser = Laser(laser_align_pos)
-                self._laser_projectiles += [current_laser]  # laser is added to the current list of lasers on screen
-                self.remove_ammo()  # ammo is removed from the UI
+        beam = game_assets.get_asset_sound("laser.ogg")
+        set_sound_volume(beam, 0.5)
+        play_sound(beam)
 
-        # update the position of each laser on the screen and remove them as they go off screen
+    def update_lasers(self):
+        """
+        Handles updating the positions of the lasers that were shot as 
+        as removing those outside the window borders.
+        """
         for laser in self.get_lasers()[:]:
-            laser.movement_update(laser.get_direction(), 0, Vector2(0, 0), WHITE)
+            laser.move(laser.get_direction())
+
             if laser.get_position().y < 0:
                 self._laser_projectiles.remove(laser)
+
+    def draw_lasers(self):
+        """
+        Draws the lasers
+        """
+        for laser in self.get_lasers():
+            laser.draw_sprite(0, Vector2(), WHITE)
+
+    def handle_shooting_input(self):
+        """
+        Return whether space bar was pressed
+        """
+        return is_key_pressed(KEY_SPACE)
+
+    def shoot_laser(self):
+        """
+        Creates a laser object to display on the screen if there is ammo remaining
+        """
+        if self._current_ammo <= 0:
+            return False
+
+        if len(self.get_lasers()) >= 10:
+            return False
+
+        laser_align_pos = Vector2(
+            self.get_position().x + self.get_texture().width / 2 - 3,
+            self.get_position().y - 30
+        )
+
+        current_laser = Laser(laser_align_pos)
+
+        self._laser_projectiles.append(current_laser)
+        self.remove_ammo()
+
+        return True
+
+    def handle_input(self):
+        """
+        Return a vector object reflecting players current direction based on arrow key inputs
+        """
+        dx = int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT))
+        dy = int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
+        return Vector2(dx, dy)
+    
+    def draw_spaceship(self):
+        """
+        Draw spaceship sprite. Draw with a blue tint if the spaceship is frozen.
+        """
+        if self._is_frozen:
+            tint = (102, 191, 255, 255)
+        else:
+            tint = WHITE
+        self.draw_sprite(0, Vector2(), tint)
+
+    def update_frozen_status(self):
+        """
+        Update freeze phase timer.
+        """
+        if self._is_frozen:
+            self._unfreeze_player_timer.update()
+
+    def draw_player_ui(self):
+        """
+        Draw heart container, player_points, ammo, and oxygen level ui on screen
+        """
+        self.display_hp()
+        self.draw_player_points()
+        self.display_ammo()
+        self.get_oxygen_meter().draw_oxygen_level()
 
     def initialize_player_mechanics(self):
         """
         Initializes player mechanics such as movement, shooting, and UI updates (health, ammo, points).
         Updates the spaceship's position and handles frozen state.
         """
-        if self._is_frozen:
-            # start the player timer to be unfreezed
-            self._unfreeze_player_timer.update()
-            # update the ship position based on input; spaceship is tinted blue while frozen
-            self.movement_update(
-                Vector2(
-                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
-                ),
-                0,
-                Vector2(),
-                (102, 191, 255, 255),
-            )
-        else:
-            # update ship position based on input
-            self.movement_update(
-                Vector2(
-                    int(is_key_down(KEY_RIGHT)) - int(is_key_down(KEY_LEFT)), int(is_key_down(KEY_DOWN)) - int(is_key_down(KEY_UP))
-                ),
-                0,
-                Vector2(),
-                WHITE,
-            )
-        # turn on laser shooting, draw ammo and health UI, display draining oxygen, and check window boundaries
-        self.shoot_laser()
-        self.display_hp()
-        self.drain_spaceship_oxygen()
-        self.draw_player_points()
-        self.display_ammo()
+
+        direction = self.handle_input()
+        self.move(direction)
+
+        # prevent spaceship from going off screen
         self.check_window_boundaries()
+
+        self.draw_spaceship()
+
+        self.update_frozen_status()
+
+        # enables laser shooting
+
+        if self.handle_shooting_input():
+            if self.shoot_laser():
+                self.play_laser_sfx()
+
+        self.update_lasers()
+        self.draw_lasers()
+
+        # enables draining oxygen as well as displaying player information on the screen
+
+        self.drain_spaceship_oxygen()
+        self.draw_player_ui()
 
 
 class Laser(Sprite2D):
@@ -376,17 +441,14 @@ class Asteroid(Sprite2D):
     def get_rotation(self):
         """Returns the current rotation of the asteroid."""
         return self._rotation
-
-    def project_asteroid(self):
+    
+    def draw_asteroid(self):
         """
-        Updates the position of the asteroid and draws it on the screen with its current rotation.
+        Draws an asteroid. Asteroids spin as they travel, so their origin parameter is set 
+        the origin to the asteroid's center so it spins around its center rather than its top-left corner.
         """
-        self.update_pos()
-        #
-        asteroid_source = Rectangle(0, 0, self.get_texture().width, self.get_texture().height)
-        asteroid_dest = Rectangle(self.get_position().x, self.get_position().y, self.get_texture().width, self.get_texture().height)
-        asteroid_center = Vector2(self.get_texture().width / 2, self.get_texture().height / 2)
-        draw_texture_pro(self.get_texture(), asteroid_source, asteroid_dest, asteroid_center, self._rotation, WHITE)
+        asteroid_center = Vector2( self._size.x / 2, self._size.y / 2 )
+        self.draw_sprite(self._rotation, asteroid_center, WHITE)
 
 
 class O2_PowerUP(Sprite2D):
@@ -481,7 +543,6 @@ class Clock(Sprite2D):
         """Starts the game clock and updates the time display."""
         self._time.active = True
         self._time.update()
-        self.draw_time()
 
 
 class OxygenMeter(Sprite2D):
@@ -536,8 +597,6 @@ class OxygenMeter(Sprite2D):
         """Starts the oxygen depletion timer and updates the oxygen level display."""
         self._oxygen_clock.active = True
         self._oxygen_clock.update()
-        self.draw_oxygen_level()
-
 
 class Points(Sprite2D):
     """
