@@ -378,14 +378,15 @@ class Menu:
 
         self.check_button_clicks_optimized()
 
-    def run_host_game_menu(self):
+    def run_host_game_menu(self, ishost):
         """Draws buttons for the host waiting lobby."""
 
-        self._buttons["start server"].draw_button(
-            RED, BLACK,
-            Vector2(ADJUSTED_WIDTH - 400 * SCALE_FACTOR,
-                    550 * SCALE_FACTOR)
-        )
+        if ishost:
+            self._buttons["start server"].draw_button(
+                RED, BLACK,
+                Vector2(ADJUSTED_WIDTH - 400 * SCALE_FACTOR,
+                        550 * SCALE_FACTOR)
+            )
 
         self._buttons["back"].draw_button(
             RED, BLACK,

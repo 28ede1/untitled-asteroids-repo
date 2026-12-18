@@ -16,6 +16,9 @@ class GameServer:
         self.game_started = False
         self.max_players = 2
 
+        # whether or not host has requested to start the server
+        self.start_requested = False
+
         # stores the last time the server heard from the guest
         # used for determining when a guest client disconnected unexpectedly
         self.last_guest_update_time = 0

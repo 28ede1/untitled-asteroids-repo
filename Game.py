@@ -1035,7 +1035,7 @@ class SpaceGame:
             50, 100, 24, raylib.LIGHTGRAY
         )
 
-        self._menu.run_host_game_menu()
+        self._menu.run_host_game_menu(self._is_host)
         
         # handles terminating server when not in the host game menu
         if self._menu._menu_state_stack.top() == "multiplayer":
