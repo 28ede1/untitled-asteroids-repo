@@ -1044,9 +1044,9 @@ class SpaceGame:
             self.stop_host_server()
             return
 
-        # place holder
         if self._client.AllPlayersReady():
-            self._menu._menu_state_stack.push("multiplayer_loading_screen")
+            self._menu._menu_state_stack.push("loading_screen")
+            self._menu._start_timer.activate()
             return
 
     def start_host_server(self):
@@ -1199,9 +1199,9 @@ class SpaceGame:
                 50, 50, 30, raylib.WHITE
             )
 
-            # placeholder
             if self._client.AllPlayersReady():
-                self._menu._menu_state_stack.push("multiplayer_loading_screen")
+                self._menu._menu_state_stack.push("loading_screen")
+                self._menu._start_timer.activate()
                 return
 
         self._menu.run_join_game_menu()
@@ -1241,9 +1241,15 @@ class SpaceGame:
     def handle_start_game(self):
         """
         Initializes the game, checks player death, and manages the start of the game.
+        Handles single and multiplayer gameplay.
         """
-        self.initialize_game()
-        self.check_player_death()
+        if self._client is None:
+            self.initialize_game()
+            self.check_player_death()
+
+        else:
+            self.draw_outer_space()
+            self.draw_lobby_players()
 
     def handle_loading_screen(self):
         """
