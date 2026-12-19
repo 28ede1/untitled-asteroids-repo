@@ -130,6 +130,15 @@ class Menu:
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
+        self._buttons["leave game"] = Button(
+            Vector2(),
+            300 * SCALE_FACTOR,
+            60 * SCALE_FACTOR,
+            "LEAVE GAME",
+            game_assets.get_asset_font("slkscreb.ttf"),
+            30 * SCALE_FACTOR
+        )
+
         self._buttons["start server game"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 300* SCALE_FACTOR, 40 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
@@ -299,6 +308,23 @@ class Menu:
             self._menu_state_stack.pop()
             self.play_button_click_sfx()
 
+    def leave_game_button_handling(self):
+
+        self._buttons["leave game"].draw_button(
+            RED, BLACK,
+            Vector2(
+                ADJUSTED_WIDTH / 2 - 150 * SCALE_FACTOR,
+                ADJUSTED_HEIGHT - 100 * SCALE_FACTOR
+            )
+        )
+
+        if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["leave game"].get_rectangle()
+        ):
+            self.play_button_click_sfx()
+            return True
+
+        return False
     def leaderboard_buttons_handling(self):
         """Check clicks for buttons on leaderboard menu."""
         if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(

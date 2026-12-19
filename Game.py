@@ -61,6 +61,7 @@ class SpaceGame:
         # Core game component objects
         self._player = Sprites.Spaceship()
         self._guest_player = None
+        self._spectating = True
 
         self._shots_processed = {
             "Host": 0,
@@ -1009,19 +1010,23 @@ class SpaceGame:
     def handle_multiplayer_menu(self):
         self._menu.run_multiplayer_menu()
 
-    def draw_lobby_players(self):
+    def draw_lobby_players(self, dead_players=None):
         """Moves the local spaceship and client spaceship and draws all connected players (after gamestate has been retrieved by the server)."""
 
-        direction = self._player.handle_input()
+        if not dead_players:
+            dead_players = {}
 
-        # local movement
-        self._player.move(direction)
-        self._player.check_window_boundaries()
-        self._player.draw_spaceship()
+        if self._player_name not in dead_players:
+            direction = self._player.handle_input()
 
-        # movement to send to server
-        position = self._player.get_position()
-        self._client.position = (position.x, position.y)
+            # local movement
+            self._player.move(direction)
+            self._player.check_window_boundaries()
+            self._player.draw_spaceship()
+
+            # movement to send to server
+            position = self._player.get_position()
+            self._client.position = (position.x, position.y)
 
         players = self._client.players
 
@@ -1029,7 +1034,7 @@ class SpaceGame:
 
         for name, player in players.items():
 
-            if name == self._player_name:
+            if name == self._player_name or name in dead_players:
                 continue
 
             texture = self._player.get_texture()
@@ -1416,7 +1421,14 @@ class SpaceGame:
                     "lasers": lasers,
                     "dead_players": self._dead_players.copy(),
                 }
-                                
+                
+            if self._is_host and not self._spectating:
+                pyray.draw_text(
+                    "Spectating...",
+                    100, 300, 30, pyray.WHITE
+                )
+                return
+                    
             world = self._client.world
 
             if not world:
@@ -1500,10 +1512,35 @@ class SpaceGame:
                 laser.draw_sprite(0, pyray.Vector2(), pyray.WHITE)
 
             self.draw_outer_space()
-            self.draw_lobby_players()
+            dead_players = world["dead_players"]
 
-            if self._player.handle_shooting_input():
-                self._client.shots += 1
+            self.draw_lobby_players(dead_players)
+
+            if self._player_name not in dead_players:
+
+                if self._player.handle_shooting_input():
+                    self._client.shots += 1
+
+            else:
+                if self._menu.leave_game_button_handling():
+
+                    if self._is_host:
+                        self._spectating = False
+
+                    else:
+                        self.disconnect_guest()
+
+                        stack = self._menu._menu_state_stack
+
+                        while not stack.isEmpty() and stack.top() != "main_menu":
+                            stack.pop()
+
+                        if stack.isEmpty():
+                            stack.push("main_menu")
+
+                    return
+
+                
 
             self._game_clock.draw_time()
             stats = player_stats[self._player_name]
