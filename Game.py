@@ -562,22 +562,25 @@ class SpaceGame:
                 break
         return chances
 
-    def deal_player_damage(self, texture):
+    def deal_player_damage(self, texture, player=None):
         """
         Damage player based on asteroid texture.
         Reset score multiplier for player.
         """
+
+        if not player:
+            player = self._player
         # Fiery meteors deal triple damage
         if texture == Assets.game_assets.get_asset_texture("fiery_meteor.png"):
             for i in range(3):
-                self._player.take_damage()
+                player.take_damage()
             return "damage"
 
         # Icy meteors freeze player and deal single damage
         elif texture == Assets.game_assets.get_asset_texture("icy_meteor.png"):
-            newly_frozen = self._player.freeze_player()
+            newly_frozen = player.freeze_player()
 
-            self._player.take_damage()  
+            player.take_damage()  
 
             if newly_frozen: 
                 return "freeze"
@@ -587,7 +590,7 @@ class SpaceGame:
         # Normal meteors deal double damage
         else:
             for i in range(2):
-                self._player.take_damage()
+                player.take_damage()
             return "damage"
 
     def check_player_death(self):
@@ -611,11 +614,14 @@ class SpaceGame:
         )
         return asteroid_hitbox
 
-    def create_player_hitbox(self):
+    def create_player_hitbox(self, player=None):
         """
         Creates a rectangular collision box for an player.
         Returns the pyray.Rectangle object used for the hitbox.
         """
+
+        if not player:
+            player = self._player
         player_hitbox = pyray.Rectangle(
             self._player.get_position().x, self._player.get_position().y, self._player.get_size().x, self._player.get_size().y
         )
@@ -626,7 +632,7 @@ class SpaceGame:
         Returns the vertices of the triangular Sprites.Spaceship as a tuple.
         Tuple is used to track the vertices needed to simulate a triangle collision box.
         """
-        player_hitbox = self.create_player_hitbox()
+        player_hitbox = self.create_player_hitbox(player)
         v1 = pyray.Vector2(player_hitbox.x + player_hitbox.width / 2, player_hitbox.y - 8)
         v2 = pyray.Vector2(player_hitbox.x, player_hitbox.y + player_hitbox.height)
         v3 = pyray.Vector2(player_hitbox.x + player_hitbox.width, player_hitbox.y + player_hitbox.height)
@@ -642,7 +648,7 @@ class SpaceGame:
         radius = asteroid.get_size().x / 2
         return (center, radius)
 
-    def check_asteroid_player_collision(self, asteroid):
+    def check_asteroid_player_collision(self, asteroid, player=None):
         """
         Checks if the asteroid collides with the player. Uses A
         circle hitbox detection for the asteroid with any side of the player triangular hitbox sides.
@@ -652,10 +658,13 @@ class SpaceGame:
         For every hit, reset score multiplier for the player and
         remove asteroid from the asteroid list.
         """
+
+        if not player: 
+            player = self._player
         center, radius = self.get_asteroid_cicle_data(asteroid)
 
         # Vertices for the player hitbox triangle sides
-        v1, v2, v3 = self.get_player_triangle_data(self._player)
+        v1, v2, v3 = self.get_player_triangle_data(player)
 
         # Triangle-circle collision detection for player-asteroid hit
         if (
@@ -663,28 +672,31 @@ class SpaceGame:
             or pyray.check_collision_circle_line(center, radius, v1, v3)
             or pyray.check_collision_circle_line(center, radius, v2, v3)
         ):
-            self._player.get_player_points().reset_multiplier()
+            player.get_player_points().reset_multiplier()
 
-            asteroid_hit_event = self.deal_player_damage(asteroid.get_texture())
+            asteroid_hit_event = self.deal_player_damage(asteroid.get_texture(), player)
             self._asteroids_list.remove(asteroid)
 
             if asteroid_hit_event == "damage":
                 self.play_damage_sfx()
             elif asteroid_hit_event == "freeze":
-                self._player.play_freeze_sfx()
+                player.play_freeze_sfx()
 
-    def check_asteroid_laser_collision(self, asteroid):
+    def check_asteroid_laser_collision(self, asteroid, player=None):
         """
         Checks if any of the player's lasers collide with the asteroid.
         If so, the laser is destroyed.
         """
+
+        if not player:
+            player = self._player
         center, radius = self.get_asteroid_cicle_data(asteroid)
-        for laser in self._player.get_lasers():
+        for laser in player.get_lasers():
             laser_hitbox = pyray.Rectangle(laser.get_position().x, laser.get_position().y, laser.get_size().x, laser.get_size().y)
             if pyray.check_collision_circle_rec(center, radius, laser_hitbox):
-                self._player._laser_projectiles.remove(laser)
+                player._laser_projectiles.remove(laser)
 
-    def check_player_powerup_collision(self, powerup):
+    def check_player_powerup_collision(self, powerup, player=None):
         """
         Checks if the powerup collides with the player. Uses A
         rectangular hitbox detection for both player and powerup.
@@ -693,14 +705,17 @@ class SpaceGame:
         Collected ammo powerup: increase player laser ammo by 1
         """
 
+        if not player:
+            player = self._player
+
         # Takes a parameter since powerups vary by size
         power_up_hitbox = self.create_power_up_hitbox(powerup)
 
-        player_hitbox = self.create_player_hitbox()
+        player_hitbox = self.create_player_hitbox(player)
 
         if pyray.check_collision_recs(power_up_hitbox, player_hitbox):
             # O2 requires unlocking first (shoot to unlock
-            event = self.increase_player_stats(powerup)
+            event = self.increase_player_stats(powerup, player)
 
             if event == "oxygen_collected":
                 self.play_collection_sfx("bubble.ogg")
@@ -711,15 +726,18 @@ class SpaceGame:
             elif event == "health_collected":
                 self.play_collection_sfx("heart_collect.ogg")
 
-    def check_laser_O2_powerup_collision(self, powerup):
+    def check_laser_O2_powerup_collision(self, powerup, player=None):
         """
         Checks if any of the player's lasers collide with the cased O2 Powerup.
         If so, the laser is destroyed and the O2 Powerup is unlocked for the player
         to collect the oxygen.
         """
+
+        if not player:
+            player = self._player
         # Create player hitboxes for collision detection
         power_up_hitbox = self.create_power_up_hitbox(powerup)
-        for laser in self._player.get_lasers():
+        for laser in player.get_lasers():
             laser_hitbox = pyray.Rectangle(laser.get_position().x, laser.get_position().y, laser.get_size().x, laser.get_size().y)
 
             if (
@@ -729,11 +747,11 @@ class SpaceGame:
             ):
                 # So that player can now collect oxygen bubble
                 powerup.change_lock_status(False)
-                self._player._laser_projectiles.remove(laser)
+                player._laser_projectiles.remove(laser)
                 return True
         return False
 
-    def asteroid_collision_check(self):
+    def asteroid_collision_check(self, player=None):
         """
         Handles collision detection between asteroids, player, and lasers.
         Uses circle-triangle collision for more accurate hit detection.
@@ -744,11 +762,13 @@ class SpaceGame:
         If asteroids collide with the lasers, delete the laser, NOT the asteroid.
         """
 
+        if not player:
+            player = self._player
         for asteroid in self._asteroids_list[:]:
-            self.check_asteroid_player_collision(asteroid)
-            self.check_asteroid_laser_collision(asteroid)
+            self.check_asteroid_player_collision(asteroid, player)
+            self.check_asteroid_laser_collision(asteroid, player)
 
-    def powerup_collision_check(self):
+    def powerup_collision_check(self, player=None):
         """
         Manages collisions between player and power-ups, and laser interactions
         with locked O2 power-ups. Each power-up has unique collection mechanics:
@@ -758,18 +778,23 @@ class SpaceGame:
         This causes the player to have to make strategic decisions around oxygen management.
         """
 
+        if not player:
+            player = self._player
         for powerup in self._power_ups[:]:
-            self.check_player_powerup_collision(powerup)
-            if self.check_laser_O2_powerup_collision(powerup):
+            self.check_player_powerup_collision(powerup, player)
+            if self.check_laser_O2_powerup_collision(powerup, player):
                 self.play_explosion_sfx()
 
-    def treasure_collision_check(self):
+    def treasure_collision_check(self, player=None):
         """
         Handles player-treasure collisions. When player
         collides with treasure, they add the treasures point value to
         their school. Different treasures have different point values, with rarer items worth more points.
         All treasures increase the score multiplier equally.
         """
+
+        if not player:
+            player = self._player
         treasure_points = {
             Assets.game_assets.get_asset_texture("iron.png"): 50,
             Assets.game_assets.get_asset_texture("diamond.png"): 200,
@@ -778,39 +803,42 @@ class SpaceGame:
         }
         for treasure in self._treasure[:]:
             treasure_hitbox = self.create_treasure_hitbox(treasure)
-            player_hitbox = self.create_player_hitbox()
+            player_hitbox = self.create_player_hitbox(player)
 
             if pyray.check_collision_recs(treasure_hitbox, player_hitbox):
-                self.increase_player_points(treasure, treasure_points)
+                self.increase_player_points(treasure, treasure_points, player)
                 self._play_treasure_collect_sfx()
 
-    def increase_player_stats(self, powerup):
+    def increase_player_stats(self, powerup, player=None):
         """
         Depending on the type of powerup upon collect, either
         increase ammo, health, or oxygen, award points and increase score multiplier.
         Remove powerup from the powerup list.
         """
+
+        if not player:
+            player = self._player
         if isinstance(powerup, Sprites.O2_PowerUP):
             if powerup.get_lock_status():
                 return None
 
-            self._player.get_oxygen_meter().increase_oxygen()
+            player.get_oxygen_meter().increase_oxygen()
             event = "oxygen_collected"
 
         # Ammo and health can be collected directly
         elif isinstance(powerup, Sprites.Ammo_PowerUP):
-            self._player.increase_ammo()
+            player.increase_ammo()
             event = "ammo_collected"
 
         elif isinstance(powerup, Sprites.HeartCapsule_PowerUP):
-            self._player.increase_health()
+            player.increase_health()
             event = "health_collected"
         else:
             return None
 
         self.collect_item(powerup)
-        self._player.get_player_points().increase_points(50)
-        self._player.get_player_points().increase_multiplier(0.1)
+        player.get_player_points().increase_points(50)
+        player.get_player_points().increase_multiplier(0.1)
 
         return event
 
@@ -831,21 +859,27 @@ class SpaceGame:
         )
         return treasure_hitbox
 
-    def increase_player_points(self, treasure, treasure_points):
+    def increase_player_points(self, treasure, treasure_points, player=None):
         """
         Handles the actions when a treasure is collected, plays the collection sound.
         removes the treasure, and increases the player's points and player's score multiplier.
         """
+
+        if not player:
+            player = self._player
         self._treasure.remove(treasure)
         treasure_texture = treasure.get_texture()
-        self._player.get_player_points().increase_points(treasure_points[treasure_texture])
-        self._player.get_player_points().increase_multiplier(0.1)
+        player.get_player_points().increase_points(treasure_points[treasure_texture])
+        player.get_player_points().increase_multiplier(0.1)
 
-    def initialize_collision_checks(self):
+    def initialize_collision_checks(self, player=None):
         """Runs all collision detection systems each frame."""
-        self.asteroid_collision_check()
-        self.powerup_collision_check()
-        self.treasure_collision_check()
+
+        if not player:
+            player = self._player
+        self.asteroid_collision_check(player)
+        self.powerup_collision_check(player)
+        self.treasure_collision_check(player)
 
     def update_world(self):
         """ Updates position of all game objects """
@@ -1295,6 +1329,7 @@ class SpaceGame:
                             self._shots_processed[name] += 1
                         
                         ship.update_lasers()
+                        self.initialize_collision_checks(ship)
 
                 player_stats = {}
 
