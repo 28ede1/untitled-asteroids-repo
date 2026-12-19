@@ -1345,6 +1345,7 @@ class SpaceGame:
                             if ship.get_current_health() <= 0 or ship.get_oxygen_meter().get_current_oxygen_level() <= 0:
 
                                 self._dead_players[name] = self._game_clock.get_current_time()
+                                ship.get_lasers().clear()
 
                 player_stats = {}
 
@@ -1411,7 +1412,13 @@ class SpaceGame:
                             "y": position.y,
                             "owner": name
                         })
-                        
+                game_over = True
+
+                for name in players:
+                    if name not in self._dead_players:
+                        game_over = False
+                        break
+
                 self._gameserver.world = {
                     "asteroids": asteroids,
                     "treasure": treasure,
@@ -1420,8 +1427,13 @@ class SpaceGame:
                     "player_stats": player_stats,
                     "lasers": lasers,
                     "dead_players": self._dead_players.copy(),
+                    "game_over": game_over
                 }
-                
+
+            if self._client.world.get("game_over", False):
+                self.set_to_death_screen()
+                return
+
             if self._is_host and not self._spectating:
                 pyray.draw_text(
                     "Spectating...",
