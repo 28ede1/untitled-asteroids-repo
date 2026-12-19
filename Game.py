@@ -1308,76 +1308,74 @@ class SpaceGame:
                     "powerups": powerups,
                     "game_time": self._game_clock.get_current_time()
                 }
-                                    
-            else:
-                world = self._client.world
+                                
+            world = self._client.world
 
-                if not world:
-                    return
+            if not world:
+                return
+            
+            if not self._is_host:
                 self._game_clock._current_time = world["game_time"]
 
-                self._asteroids_list.clear()
-                self._treasure.clear()
-                self._power_ups.clear()
 
 
-                asteroid_textures = {
-                    "normal": "meteor.png",
-                    "icy": "icy_meteor.png",
-                    "fiery": "fiery_meteor.png"
-                }
+            asteroid_textures = {
+                "normal": "meteor.png",
+                "icy": "icy_meteor.png",
+                "fiery": "fiery_meteor.png"
+            }
 
-                for data in world["asteroids"]:
+            for data in world["asteroids"]:
 
-                    asteroid = Sprites.Asteroid(
-                        pyray.Vector2(data["x"], data["y"]),
-                        0,
-                        pyray.Vector2()
-                    )
+                asteroid = Sprites.Asteroid(
+                    pyray.Vector2(data["x"], data["y"]),
+                    0,
+                    pyray.Vector2()
+                )
 
-                    texture_name = asteroid_textures[data["type"]]
+                texture_name = asteroid_textures[data["type"]]
 
-                    asteroid.set_texture(
-                        Assets.game_assets.get_asset_texture(texture_name)
-                    )
+                asteroid.set_texture(
+                    Assets.game_assets.get_asset_texture(texture_name)
+                )
 
-                    asteroid._rotation = data["rotation"]
+                asteroid._rotation = data["rotation"]
 
-                    self._asteroids_list.append(asteroid)
-                                
-                for data in world["treasure"]:
+                asteroid.draw_asteroid()
+                            
+            for data in world["treasure"]:
 
-                    item = Sprites.Treasure(
-                        pyray.Vector2(data["x"], data["y"]),
-                        0,
-                        pyray.Vector2()
-                    )
+                item = Sprites.Treasure(
+                    pyray.Vector2(data["x"], data["y"]),
+                    0,
+                    pyray.Vector2()
+                )
 
-                    item.set_texture(
-                        Assets.game_assets.get_asset_texture(data["texture"])
-                    )
+                item.set_texture(
+                    Assets.game_assets.get_asset_texture(data["texture"])
+                )
 
-                    self._treasure.append(item)
+                item.draw_sprite(0, pyray.Vector2(), pyray.WHITE)
 
-                powerup_types = {
-                    "O2": Sprites.O2_PowerUP,
-                    "Ammo": Sprites.Ammo_PowerUP,
-                    "HP": Sprites.HeartCapsule_PowerUP
-                }
+            powerup_types = {
+                "O2": Sprites.O2_PowerUP,
+                "Ammo": Sprites.Ammo_PowerUP,
+                "HP": Sprites.HeartCapsule_PowerUP
+            }
 
-                for data in world["powerups"]:
+            for data in world["powerups"]:
 
-                    powerup = powerup_types[data["type"]](
-                        pyray.Vector2(data["x"], data["y"]),
-                        0,
-                        pyray.Vector2()
-                    )
+                powerup = powerup_types[data["type"]](
+                    pyray.Vector2(data["x"], data["y"]),
+                    0,
+                    pyray.Vector2()
+                )
 
-                    if data["type"] == "O2":
-                        powerup.change_lock_status(data["locked"])
+                if data["type"] == "O2":
+                    powerup.change_lock_status(data["locked"])
 
-                    self._power_ups.append(powerup)
-            self.draw_world()
+                powerup.draw_sprite(0, pyray.Vector2(), pyray.WHITE)
+            self.draw_outer_space()
             self.draw_lobby_players()
             self._game_clock.draw_time()
 
