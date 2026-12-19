@@ -4,8 +4,7 @@ import time
 
 class LobbyTransport(xmlrpc.client.Transport):
     """
-    Configures the client's HTTP connection to have a 1 second timeout
-    during communication. 
+    Give the client a 5 second timeout when communicating with the host.
     """
 
     def make_connection(self, host):
@@ -16,9 +15,7 @@ class LobbyTransport(xmlrpc.client.Transport):
 
 class LobbyClient:
     """
-    Connects to the server, registers the player,
-    continously sends and receives player's coordinates from the server 
-    gamestate, and removes disconnected players from the game state.
+    Both the host and guest run a LobbyClient for their own ship.
     """
 
     def __init__(self, ip, name, position):
@@ -38,14 +35,9 @@ class LobbyClient:
         self.shots = 0
 
     def start(self):
-        """
-        Starts wkth a separate thread for client-server communication so network requests
-        don't block the game loop.
-        """
+        """Run the client on a separate thread so waiting on the server doesn't slow down movement."""
 
-        # Creates a background thread to handle client-server sharing
-        # of game state information. daemon-true allows the python program
-        # to close even if the thread is still running.
+        # daemon=True lets Python exit even if we're still waiting on the server.
 
         client_thread = threading.Thread(
             target=self.run,
@@ -71,10 +63,8 @@ class LobbyClient:
 
     def run(self):
         """
-        Attepts to connect with the server and 
-        join the lobby (send player information to the server).
-        Then, continuously sends and receives game state info between the 
-        client and the server.
+        Join once, then keep sending updates through the lobby and the game.
+        Game.py reads the most recent players and world each time it draws.
         """
         joined = False
 
@@ -104,11 +94,14 @@ class LobbyClient:
 
                 x, y = self.position
 
+                # Once the host clicks Start, we get True back in game_started.
+                # On the next call we send it back as ready. AllPlayersReady()
+                # checks that both players have done this before loading the game.
                 self.players, self.game_started, self.world = client.gameserver.UpdateServerState(
                     self.in_game_name, x, y, self.game_started, self.shots
                 )
 
-                # rate limits the thread to prevent too many requests from being sent in a short time.
+                # Pause between requests. This only slows down the client thread.
                 time.sleep(1 / 30)
 
             # meant to remove player once they exit (or click 'back')
@@ -116,9 +109,7 @@ class LobbyClient:
 
         except (OSError, xmlrpc.client.Error):
             
-            # player connected by lost connection
             if joined:
                 self.error = "Disconnected"
-            # never successfully connected
             else:
                 self.error = "Could not connect to host"

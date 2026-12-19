@@ -1027,7 +1027,11 @@ class SpaceGame:
         self._menu.run_multiplayer_menu()
 
     def draw_lobby_players(self, dead_players=None):
-        """Moves the local spaceship and client spaceship and draws all connected players (after gamestate has been retrieved by the server)."""
+        """
+        Move and draw our ship right away. For the other ship, use the last
+        position we got from the server. This also runs during the game, so
+        once a player dies we skip drawing their ship on both screens.
+        """
 
         if not dead_players:
             dead_players = {}
@@ -1040,7 +1044,7 @@ class SpaceGame:
             self._player.check_window_boundaries()
             self._player.draw_spaceship()
 
-            # movement to send to server
+            # LobbyClient.run() picks this up the next time it contacts the server.
             position = self._player.get_position()
             self._client.position = (position.x, position.y)
 
@@ -1119,7 +1123,10 @@ class SpaceGame:
             return
 
     def start_host_server(self):
-        """Starts the XML-RPC server and connects the host."""
+        """
+        The host is also a player. Its client connects to this computer
+        (127.0.0.1). The guest uses the IP address displayed in the lobby.
+        """
 
         self._server, self._gameserver = GameServer.StartServer()
 
@@ -1226,9 +1233,8 @@ class SpaceGame:
 
     def handle_join_game(self):
         """
-        First checks to see whether guest client connected but ran into an error.
-        If guest has not connected, it makes a threaded client for sending and receiving game state information,
-        before drawing the guest ship on screen.
+        Connect once the guest enters the host's IP address. While the client
+        waits for a response, we can still draw the menu and check for Back.
         """
 
         if self._client is not None:
@@ -1333,8 +1339,9 @@ class SpaceGame:
 
     def handle_start_game(self):
         """
-        Initializes the game, checks player death, and manages the start of the game.
-        Handles single and multiplayer gameplay.
+        Runs each frame. In multiplayer, only the host updates the world and
+        checks collisions for both ships. Both players draw the world they
+        received from the server.
         """
         if self._client is None:
             self.initialize_game()
@@ -1361,6 +1368,7 @@ class SpaceGame:
                 if "Guest" in players:
                     guest = players["Guest"]
 
+                    # Drawing the guest at (x, y) doesn't move the ship we check for collisions.
                     position = self._guest_player.get_position()
                     position.x = guest["x"]
                     position.y = guest["y"]
@@ -1379,6 +1387,7 @@ class SpaceGame:
 
                         shots = players[name].get("shots", 0)
 
+                        # If the count went from 2 to 4 between updates, we have two shots to check.
                         while self._shots_processed[name] < shots:
                             ship.shoot_laser()
                             self._shots_processed[name] += 1
@@ -1409,6 +1418,7 @@ class SpaceGame:
                     }
 
 
+                # Send enough info to draw each object. Both computers already have the textures.
                 asteroids = []
 
                 for asteroid in self._asteroids_list:
@@ -1460,6 +1470,7 @@ class SpaceGame:
                             "y": position.y,
                             "owner": name
                         })
+                # A guest who disconnected may never have died. Only check players still here.
                 game_over = True
 
                 for name in players:
@@ -1482,6 +1493,7 @@ class SpaceGame:
                 self.set_to_death_screen()
                 return
 
+            # Even if the host stops watching, the guest still needs the world updated above.
             if self._is_host and not self._spectating:
                 pyray.draw_text(
                     "Spectating...",

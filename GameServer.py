@@ -8,10 +8,8 @@ class AnyPathHandler(SimpleXMLRPCRequestHandler):
 
 class GameServer:
     """
-    Maintains the shared game state and provides methods that
-    clients can call remotely to register players, synchronize
-    positions, and communicate readiness to begin multiplayer gameplay.
-"""
+    Keeps track of both players and the latest world the host sent over.
+    """
     def __init__(self):
         self.gamestate = {}
         self.max_players = 2
@@ -30,10 +28,8 @@ class GameServer:
 
     def AddPlayer(self, name, player):
         """
-        Adds a guest client to be tracked by the server. 
-        Since only two players are expected to share the same,
-        the server first removes clients who have been unresponsive for a few 
-        seconds, before adding a new player.
+        Register the host or guest. Check for a lost connection first so
+        a guest who closed the game doesn't keep the lobby full.
         """
 
         self.expire_guest()
@@ -69,12 +65,9 @@ class GameServer:
 
     def UpdateServerState(self, name, xcord, ycord, ready=False, shots=0):
         """
-        Receives and stores a client's latest coordinates and acknowledgment
-        of the server's start signal.
-
-        Returns the updated game state and the server's start signal
-        so clients can synchronize player positions and determine
-        whether the host has requested to begin gameplay.
+        Update one player's position, ready status and shot count.
+        gamestate holds what each player sent in. world holds what the host
+        calculated from it (health, scores, asteroids, lasers, etc.).
         """
         self.expire_guest()
 
@@ -107,10 +100,7 @@ class GameServer:
         return False
     
     def expire_guest(self): 
-        """
-        Essentially disconnects connected clients who have not sent responses
-        for more than 5 seconds.
-        """
+        """Remove the guest if we haven't heard from them in over 5 seconds."""
         if "Guest" in self.gamestate:
 
             if time.monotonic() - self.last_guest_update_time > 5:
@@ -119,9 +109,8 @@ class GameServer:
 
 def StartServer():
     """
-    Initializes both a xml-rpc server object and a server threads object.
-    The use of threading allows the game to handle incoming requests while still 
-    concurrently processing game elements.
+    serve_forever() waits for requests, so we run it on a separate thread.
+    Game.py uses server to shut it down and gameserver to update the world.
     """
     server = SimpleXMLRPCServer(("", 8888), requestHandler=AnyPathHandler, logRequests=False)
 

@@ -1,6 +1,6 @@
 # An Untitled Asteroids Game
 
-Survive as long as possible: dodge falling asteroids, shoot them down, and collect powerups and treasure to stay alive and climb the leaderboard.
+Play solo or with a second player on your local network. Dodge falling asteroids, collect treasure and shoot open oxygen tanks to stay alive as long as possible.
 
 *Built from scratch in Python with raylib. Highlights: a custom doubly-linked-stack menu system, weather-API-driven dynamic difficulty (with an offline fallback), and JSON save/load with a persistent top-5 leaderboard.*
 
@@ -17,7 +17,7 @@ Survive as long as possible: dodge falling asteroids, shoot them down, and colle
 Requires Python 3.14. No account or API key needed.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/28ede1/untitled-asteroids-repo.git
 cd untitled-asteroids-repo
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -36,6 +36,20 @@ To enable live weather:
 
   * **Move** — Arrow Keys
   * **Shoot** — Spacebar
+
+## Multiplayer
+
+Run the game on both computers and select **Multiplayer** from the main menu.
+
+1. On one computer, click **Host Game**. The host's IP address appears right under the player count.
+2. On the other computer, click **Join Game**, type in that IP address and press **Enter**.
+3. Once the lobby shows **2/2**, the host can click **Start**.
+
+Both players can move around in the lobby. If you're testing with two copies of the game on the same computer, enter `127.0.0.1` to join. The game uses port `8888`.
+
+You each have your own health, ammo, oxygen and score. The items on screen are shared. For example, you can shoot open an oxygen tank and the other player can collect the bubble.
+
+If you die first, you can keep watching or click **Leave Game**. If you're hosting, keep the game open until the other player finishes. Your computer is still running the game for them. The results screen shows each player's score and time survived.
 
 ## Core Gameplay
 
@@ -71,7 +85,7 @@ The game includes a save/load feature that allows players to save their difficul
 
 #### Leaderboard
 
-Upon death, the player’s time survived and points are recorded in a leaderboard, which tracks the top 5 scores.
+In single-player, the player’s time survived and points are recorded in a leaderboard, which tracks the top 5 scores.
 
 ## More Screenshots
 
@@ -83,6 +97,8 @@ Upon death, the player’s time survived and points are recorded in a leaderboar
 The codebase is organized into several modules:
 
   * `Game.py` — main game mechanics, difficulty, and menu-screen navigation
+  * `GameServer.py` — XML-RPC server that keeps track of connected players and the latest game world
+  * `PlayerClient.py` — sends your position and shots to the server and receives updates while you play
   * `Sprites.py` — classes for game entities
   * `WeatherApi.py` — API calls for real weather data
   * `WeatherApiFake.py` — offline mock of `WeatherApi.py` for location weather data
@@ -92,10 +108,19 @@ The codebase is organized into several modules:
   * `GameSaver.py` — saving, loading, and erasing of player data
   * `GameMenu.py` — content displayed for each menu screen
   * `DoublyLinkedStack.py` — data structure used for menu traversal
-  * `GameInputBox.py` — text input box used for location selection
+  * `GameInputBox.py` — text input box used for location selection and joining a game
 
   * `audio`, `font`, and `images` folders store audio files, fonts, and image files respectively
   * `SavedGameData` folder holds the `player_data` file used to persist saved player information
+
+### How multiplayer works
+
+To follow a player moving across the screen, start with `draw_lobby_players()` in `Game.py`. It moves your ship as soon as you press an arrow key and saves the new position in `self._client.position`.
+
+`LobbyClient.run()` sends that position to `UpdateServerState()` on a separate thread. That way you can keep moving while you wait for the server to respond. The other computer gets your position the next time it asks for an update.
+
+The host runs a client too. The extra work happens in `handle_start_game()` in `Game.py`. Only the host spawns objects and checks collisions for both ships. It saves the results in `self._gameserver.world`, which the server sends back to both clients.
+
 ## Credits
 
 <details>
