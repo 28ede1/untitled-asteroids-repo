@@ -10,7 +10,7 @@ class LobbyTransport(xmlrpc.client.Transport):
 
     def make_connection(self, host):
         connection = super().make_connection(host)
-        connection.timeout = 1.0
+        connection.timeout = 5.0
         return connection
 
 
