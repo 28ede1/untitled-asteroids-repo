@@ -23,6 +23,11 @@ class GameServer:
         # Indicates whether the host has requested that gameplay begin.
         self.start_requested = False
 
+
+        # Stores the latest world information calculated by the host.
+        self.world = {}
+
+
     def AddPlayer(self, name, player):
         """
         Adds a guest client to be tracked by the server. 
@@ -81,7 +86,7 @@ class GameServer:
         self.gamestate[name]["ready"] = ready
 
 
-        return self.gamestate, self.start_requested
+        return self.gamestate, self.start_requested,  self.world
 
     def GetGameState(self):
         return self.gamestate

@@ -60,6 +60,8 @@ class SpaceGame:
 
         # Core game component objects
         self._player = Sprites.Spaceship()
+        self._guest_player = None
+
         self._game_clock = Sprites.Clock(Assets.game_assets.get_asset_font("slkscr.ttf"))
         self._menu = GameMenu.Menu()  # integrates menu system used by the game
 
@@ -376,6 +378,7 @@ class SpaceGame:
             treasure_direction = pyray.Vector2(0, 1)
             treasure = Sprites.Treasure(random_treasure_pos, treasure_speed, treasure_direction)
             treasure.set_texture(Assets.game_assets.get_asset_texture(treasure_variations))
+            treasure.texture_name = treasure_variations
             # Add to treasure list for spawning
             self._treasure += [treasure]
 
@@ -412,6 +415,8 @@ class SpaceGame:
             )
         else:
             current_asteroid = Sprites.Asteroid(random_asteroid_pos, random_asteroid_speed, random_asteroid_direction)
+
+        current_asteroid.asteroid_type = asteroid_type
         self._asteroids_list += [current_asteroid]
 
     def create_asteroids(self):
@@ -466,6 +471,8 @@ class SpaceGame:
             self._power_ups.append(
                 select_pwrup_stats["class"](select_pwrup_stats["pos"], pwrup_speed, select_pwrup_stats["direction"])
             )
+
+            self._power_ups[-1].powerup_type = select_pwrup
 
     def update_treasure(self):
         """
@@ -1069,6 +1076,11 @@ class SpaceGame:
             (position.x, position.y)
         )
 
+        self._guest_player = Sprites.Spaceship(
+            pos=pyray.Vector2()
+        )
+
+
         self._client.start()
 
     def stop_host_server(self):
@@ -1248,8 +1260,128 @@ class SpaceGame:
             self.check_player_death()
 
         else:
+            if self._is_host:
+                self.update_world()
+                self._game_clock.run_clock()
+
+                asteroids = []
+
+                for asteroid in self._asteroids_list:
+
+                    position = asteroid.get_position()
+
+                    asteroids.append({
+                        "x": position.x,
+                        "y": position.y,
+                        "rotation": asteroid.get_rotation(),
+                        "texture": asteroid.texture_name,
+                        "type": asteroid.asteroid_type
+                    })
+                
+                treasure = []
+
+                for item in self._treasure:
+
+                    position = item.get_position()
+
+                    treasure.append({
+                        "x": position.x,
+                        "y": position.y,
+                        "texture": item.texture_name
+                    })
+
+                powerups = []
+
+                for item in self._power_ups:
+
+                    position = item.get_position()
+
+                    powerups.append({
+                        "x": position.x,
+                        "y": position.y,
+                        "type": item.powerup_type,
+                        "locked": item.get_lock_status() if item.powerup_type == "O2" else False
+                    })
+
+                self._gameserver.world = {
+                    "asteroids": asteroids,
+                    "treasure": treasure,
+                    "powerups": powerups,
+                    "game_time": self._game_clock.get_current_time()
+                }
+                                    
+            else:
+                world = self._client.world
+
+                if not world:
+                    return
+                self._game_clock._current_time = world["game_time"]
+
+                self._asteroids_list.clear()
+                self._treasure.clear()
+                self._power_ups.clear()
+
+
+                asteroid_textures = {
+                    "normal": "meteor.png",
+                    "icy": "icy_meteor.png",
+                    "fiery": "fiery_meteor.png"
+                }
+
+                for data in world["asteroids"]:
+
+                    asteroid = Sprites.Asteroid(
+                        pyray.Vector2(data["x"], data["y"]),
+                        0,
+                        pyray.Vector2()
+                    )
+
+                    texture_name = asteroid_textures[data["type"]]
+
+                    asteroid.set_texture(
+                        Assets.game_assets.get_asset_texture(texture_name)
+                    )
+
+                    asteroid._rotation = data["rotation"]
+
+                    self._asteroids_list.append(asteroid)
+                                
+                for data in world["treasure"]:
+
+                    item = Sprites.Treasure(
+                        pyray.Vector2(data["x"], data["y"]),
+                        0,
+                        pyray.Vector2()
+                    )
+
+                    item.set_texture(
+                        Assets.game_assets.get_asset_texture(data["texture"])
+                    )
+
+                    self._treasure.append(item)
+
+                powerup_types = {
+                    "O2": Sprites.O2_PowerUP,
+                    "Ammo": Sprites.Ammo_PowerUP,
+                    "HP": Sprites.HeartCapsule_PowerUP
+                }
+
+                for data in world["powerups"]:
+
+                    powerup = powerup_types[data["type"]](
+                        pyray.Vector2(data["x"], data["y"]),
+                        0,
+                        pyray.Vector2()
+                    )
+
+                    if data["type"] == "O2":
+                        powerup.change_lock_status(data["locked"])
+
+                    self._power_ups.append(powerup)
+            self.draw_world()
             self.draw_outer_space()
             self.draw_lobby_players()
+            self._game_clock.draw_time()
 
     def handle_loading_screen(self):
         """
