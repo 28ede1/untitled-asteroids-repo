@@ -1046,10 +1046,8 @@ class SpaceGame:
 
         # place holder
         if self._client.AllPlayersReady():
-            pyray.draw_text(
-                "BOTH PLAYERS ARE READY!",
-                50, 150, 30, raylib.GREEN
-            )
+            self._menu._menu_state_stack.push("multiplayer_loading_screen")
+            return
 
     def start_host_server(self):
         """Starts the XML-RPC server and connects the host."""
@@ -1203,10 +1201,8 @@ class SpaceGame:
 
             # placeholder
             if self._client.AllPlayersReady():
-                pyray.draw_text(
-                    "BOTH PLAYERS ARE READY!",
-                    50, 150, 30, raylib.GREEN
-                )
+                self._menu._menu_state_stack.push("multiplayer_loading_screen")
+                return
 
         self._menu.run_join_game_menu()
 
