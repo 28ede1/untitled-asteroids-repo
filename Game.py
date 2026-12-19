@@ -1329,6 +1329,8 @@ class SpaceGame:
                             self._shots_processed[name] += 1
                         
                         ship.update_lasers()
+                        ship.update_frozen_status()
+                        ship.drain_spaceship_oxygen()
                         self.initialize_collision_checks(ship)
 
                 player_stats = {}
@@ -1416,6 +1418,11 @@ class SpaceGame:
             if not self._is_host:
                 self._game_clock._current_time = world["game_time"]
 
+                if player_stats["Guest"]["frozen"]:
+                    self._player.freeze_player()
+                else:
+                    self._player.unfreeze_player()
+
 
 
             asteroid_textures = {
@@ -1490,6 +1497,13 @@ class SpaceGame:
                 self._client.shots += 1
 
             self._game_clock.draw_time()
+            stats = player_stats[self._player_name]
+
+            self._player.display_hp(stats["health"])
+            self._player.display_ammo(stats["ammo"])
+            self._player.get_oxygen_meter().draw_oxygen_level(stats["oxygen"])
+            self._player.get_player_points().draw_points(stats["score"])
+            self._player.get_player_points().draw_multiplier(stats["multiplier"])
 
     def handle_loading_screen(self):
         """

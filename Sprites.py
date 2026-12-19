@@ -570,15 +570,19 @@ class OxygenMeter(Sprite2D):
         """Returns the current oxygen level of the player."""
         return self._current_oxygen_level
 
-    def draw_oxygen_level(self):
+    def draw_oxygen_level(self, oxygen=None):
         """Draws the current oxygen level on the screen, changing the color based on the level."""
-        if self.get_current_oxygen_level() >= 65:
+
+        if not oxygen:
+            oxygen = self.get_current_oxygen_level()
+
+        if oxygen >= 65:
             color = WHITE
-        elif self.get_current_oxygen_level() >= 35:
+        elif oxygen >= 35:
             color = YELLOW
-        elif self.get_current_oxygen_level() < 35:
+        elif oxygen < 35:
             color = RED
-        draw_text_ex(self._font, str(self.get_current_oxygen_level()), Vector2(self.get_position().x * SCALE_FACTOR, 
+        draw_text_ex(self._font, str(oxygen), Vector2(self.get_position().x * SCALE_FACTOR, 
                 self.get_position().y * SCALE_FACTOR), OXYGEN_FONT_SIZE * SCALE_FACTOR, 10, color)
 
     def deplete_oxygen(self):
@@ -638,15 +642,22 @@ class Points(Sprite2D):
         """Returns the current points of the player."""
         return self._current_points
 
-    def draw_points(self):
+    def draw_points(self, points=None):
         """Draws the current points on the screen."""
-        draw_text_ex(self._font, "score:" + str(self.get_current_points()), Vector2(self.get_position().x * SCALE_FACTOR
+
+        if not points:
+            points  = self.get_current_points()
+        draw_text_ex(self._font, "score:" + str(points), Vector2(self.get_position().x * SCALE_FACTOR
             , self.get_position().y * SCALE_FACTOR), POINTS_FONT_SIZE * SCALE_FACTOR, 8.0, (253, 249, 0, 255))
 
-    def draw_multiplier(self):
+    def draw_multiplier(self, multiplier=None):
         """Draws the current multiplier on the screen if it's greater than 1."""
-        if self.get_multiplier() > 1:
-            draw_text_ex(self._font, str(self._multiplier) + "x", Vector2(50 * SCALE_FACTOR, 90 * SCALE_FACTOR), POINTS_FONT_SIZE - 5 * SCALE_FACTOR, 8.0, WHITE)
+
+        if not multiplier:
+            multiplier = self.get_mulitplier()
+
+        if multiplier > 1:
+            draw_text_ex(self._font, str(multiplier) + "x", Vector2(50 * SCALE_FACTOR, 90 * SCALE_FACTOR), POINTS_FONT_SIZE - 5 * SCALE_FACTOR, 8.0, WHITE)
 
     def decrease_points(self, amt):
         """Decreases the current points by the given amount."""
