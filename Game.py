@@ -1001,6 +1001,14 @@ class SpaceGame:
         """
         self._menu.run_death_menu()
 
+        if self._menu._menu_state_stack.top() == "main_menu":
+
+            if self._is_host:
+                self.stop_host_server()
+
+            elif self._client is not None:
+                self.disconnect_guest()
+
     def handle_leaderboard_menu(self):
         """
         Handles the leaderboard menu logic, drawing the leaderboard.

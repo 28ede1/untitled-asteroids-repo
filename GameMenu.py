@@ -339,7 +339,8 @@ class Menu:
         if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["main menu"].get_rectangle()
         ):
-            self._menu_state_stack.pop()  # go to main menu
+            while self._menu_state_stack.top() != "main_menu" and not self._menu_state_stack.isEmpty():
+                self._menu_state_stack.pop()
             self.play_button_click_sfx()
         elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["exit"].get_rectangle()
