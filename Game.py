@@ -1274,7 +1274,6 @@ class SpaceGame:
                         "x": position.x,
                         "y": position.y,
                         "rotation": asteroid.get_rotation(),
-                        "texture": asteroid.texture_name,
                         "type": asteroid.asteroid_type
                     })
                 
@@ -1379,7 +1378,6 @@ class SpaceGame:
 
                     self._power_ups.append(powerup)
             self.draw_world()
-            self.draw_outer_space()
             self.draw_lobby_players()
             self._game_clock.draw_time()
 
