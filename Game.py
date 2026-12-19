@@ -999,7 +999,15 @@ class SpaceGame:
         """
         Handles the death menu logic, drawing the death screen.
         """
-        self._menu.run_death_menu()
+        if self._client is None:
+            self._menu.run_death_menu()
+        else:
+            world = self._client.world
+
+            self._menu.run_death_menu(
+                world["player_stats"],
+                world["dead_players"]
+            )
 
         if self._menu._menu_state_stack.top() == "main_menu":
 
@@ -1067,7 +1075,7 @@ class SpaceGame:
                 destination_rect,
                 pyray.Vector2(),
                 0,
-                raylib.SKYBLUE
+                raylib.ORANGE
             )
 
             pyray.draw_text(
@@ -1155,6 +1163,22 @@ class SpaceGame:
         self._is_host = False
         self._player_count = 0
 
+        self._dead_players.clear()
+        self._spectating = True
+
+        self._shots_processed = {
+            "Host": 0,
+            "Guest": 0
+        }
+
+        self.reset_background()
+    self.reset_asteroids()
+    self.reset_difficulty()
+    self.clear_collectibles()
+    self._player.reset_player()
+    self._game_clock.reset_time()
+    self._guest_player = None
+
     def disconnect_guest(self):
         """Removes the guest from the host's server."""
         if self._client is not None:
@@ -1167,6 +1191,9 @@ class SpaceGame:
         self._connection_message = ""
 
         self._ip_input_box.reset_input_box()    
+
+        self._player.reset_player()
+        self._game_clock.reset_time()
 
     def join_host_server(self, host_ip):
         """Attempts to connect the guest to the host."""
@@ -1206,7 +1233,7 @@ class SpaceGame:
 
         if self._client is not None:
 
-            if self._client.error == "Disconnected":
+            if not self._is_host and self._client.error == "Disconnected":
                 self.disconnect_guest()
 
                 stack = self._menu._menu_state_stack
@@ -1314,6 +1341,19 @@ class SpaceGame:
             self.check_player_death()
 
         else:
+            if self._client.error == "Disconnected":
+                self.disconnect_guest()
+
+                stack = self._menu._menu_state_stack
+
+                while not stack.isEmpty() and stack.top() != "main_menu":
+                    stack.pop()
+
+                if stack.isEmpty():
+                    stack.push("main_menu")
+
+                return
+
             if self._is_host:
 
                 players = self._client.players

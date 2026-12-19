@@ -370,7 +370,7 @@ class Menu:
         self.check_button_clicks_optimized()
         self.draw_leaderboard_stats()
 
-    def run_death_menu(self):
+    def run_death_menu(self, player_states=None, dead_players=None):
         """
         Runs the death menu, drawing 'main menu' and 'exit' buttons, and displaying 'GAME OVER' text.
         """
@@ -390,6 +390,28 @@ class Menu:
             0,
             WHITE,
         )
+
+        if player_stats is not None and dead_players is not None:
+
+            y = 600
+
+            for name, stats in player_stats.items():
+
+                score = stats["score"]
+                survival_time = dead_players.get(name, "Disconnected")
+
+                results = f"{name}   Score: {score}   Time Survived: {survival_time}"
+
+                draw_text_ex(
+                    game_assets.get_asset_font("slkscreb.ttf"),
+                    results,
+                    Vector2(150 * SCALE_FACTOR, y * SCALE_FACTOR),
+                    30 * SCALE_FACTOR,
+                    2,
+                    WHITE
+                )
+
+                y += 60
 
     def run_options_menu(self):
         """
