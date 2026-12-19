@@ -62,6 +62,11 @@ class SpaceGame:
         self._player = Sprites.Spaceship()
         self._guest_player = None
 
+        self._shots_processed = {
+            "Host": 0,
+            "Guest": 0
+        }
+
         self._game_clock = Sprites.Clock(Assets.game_assets.get_asset_font("slkscr.ttf"))
         self._menu = GameMenu.Menu()  # integrates menu system used by the game
 
@@ -1261,8 +1266,49 @@ class SpaceGame:
 
         else:
             if self._is_host:
+
+                players = self._client.players
+
+                if "Guest" in players:
+                    guest = players["Guest"]
+
+                    position = self._guest_player.get_position()
+                    position.x = guest["x"]
+                    position.y = guest["y"]
+
                 self.update_world()
                 self._game_clock.run_clock()
+
+                ships = {
+                    "Host": self._player,
+                    "Guest": self._guest_player
+                }
+
+                for name, ship in ships.items():
+
+                    if name in players:
+
+                        shots = players[name].get("shots", 0)
+
+                        while self._shots_processed[name] < shots:
+                            ship.shoot_laser()
+                            self._shots_processed[name] += 1
+                        
+                        ship.update_lasers()
+
+                player_stats = {}
+
+                for name, ship in ships.items():
+
+                    player_stats[name] = {
+                        "health": ship.get_current_health(),
+                        "ammo": ship.get_current_ammo(),
+                        "oxygen": ship.get_oxygen_meter().get_current_oxygen_level(),
+                        "score": ship.get_player_points().get_current_points(),
+                        "multiplier": ship.get_player_points().get_multiplier(),
+                        "frozen": ship._is_frozen
+                    }
+
 
                 asteroids = []
 
@@ -1302,17 +1348,35 @@ class SpaceGame:
                         "locked": item.get_lock_status() if item.powerup_type == "O2" else False
                     })
 
+                lasers = []
+
+                for name, ship in ships.items():
+
+                    for laser in ship.get_lasers():
+
+                        position = laser.get_position()
+
+                        lasers.append({
+                            "x": position.x,
+                            "y": position.y,
+                            "owner": name
+                        })
+                        
                 self._gameserver.world = {
                     "asteroids": asteroids,
                     "treasure": treasure,
                     "powerups": powerups,
-                    "game_time": self._game_clock.get_current_time()
+                    "game_time": self._game_clock.get_current_time(),
+                    "player_stats": player_stats,
+                    "lasers": lasers
                 }
                                 
             world = self._client.world
 
             if not world:
                 return
+            
+            player_stats = world["player_stats"]
             
             if not self._is_host:
                 self._game_clock._current_time = world["game_time"]
@@ -1375,8 +1439,21 @@ class SpaceGame:
                     powerup.change_lock_status(data["locked"])
 
                 powerup.draw_sprite(0, pyray.Vector2(), pyray.WHITE)
+
+            for data in world["lasers"]:
+
+                laser = Sprites.Laser(
+                    pyray.Vector2(data["x"], data["y"])
+                )
+
+                laser.draw_sprite(0, pyray.Vector2(), pyray.WHITE)
+
             self.draw_outer_space()
             self.draw_lobby_players()
+
+            if self._player.handle_shooting_input():
+                self._client.shots += 1
+
             self._game_clock.draw_time()
 
     def handle_loading_screen(self):

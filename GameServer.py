@@ -67,7 +67,7 @@ class GameServer:
             
         return False
 
-    def UpdateServerState(self, name, xcord, ycord, ready=False):
+    def UpdateServerState(self, name, xcord, ycord, ready=False, shots=0):
         """
         Receives and stores a client's latest coordinates and acknowledgment
         of the server's start signal.
@@ -84,6 +84,7 @@ class GameServer:
         self.gamestate[name]["x"] = xcord
         self.gamestate[name]["y"] = ycord
         self.gamestate[name]["ready"] = ready
+        self.gamestate[name]["shots"] = shots
 
 
         return self.gamestate, self.start_requested,  self.world

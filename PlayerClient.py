@@ -35,6 +35,8 @@ class LobbyClient:
 
         self.world = {}
 
+        self.shots = 0
+
     def start(self):
         """
         Starts wkth a separate thread for client-server communication so network requests
@@ -103,7 +105,7 @@ class LobbyClient:
                 x, y = self.position
 
                 self.players, self.game_started, self.world = client.gameserver.UpdateServerState(
-                    self.in_game_name, x, y, self.game_started
+                    self.in_game_name, x, y, self.game_started, self.shots
                 )
 
                 # rate limits the thread to prevent too many requests from being sent in a short time.
