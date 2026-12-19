@@ -8,20 +8,20 @@ class AnyPathHandler(SimpleXMLRPCRequestHandler):
 
 class GameServer:
     """
-    GameServer contains remote methods clients can use to talk to the server state.
-    The main gamestate shared by all clients is stored here.
-    """
+    Maintains the shared game state and provides methods that
+    clients can call remotely to register players, synchronize
+    positions, and communicate readiness to begin multiplayer gameplay.
+"""
     def __init__(self):
         self.gamestate = {}
-        self.game_started = False
         self.max_players = 2
-
-        # whether or not host has requested to start the server
-        self.start_requested = False
 
         # stores the last time the server heard from the guest
         # used for determining when a guest client disconnected unexpectedly
         self.last_guest_update_time = 0
+
+        # Indicates whether the host has requested that gameplay begin.
+        self.start_requested = False
 
     def AddPlayer(self, name, player):
         """
@@ -56,10 +56,14 @@ class GameServer:
 
         return False
 
-    def UpdateServerState(self, name, xcord, ycord):
+    def UpdateServerState(self, name, xcord, ycord, ready=False):
         """
-        Disconnects (removes) unresponsive guests, 
-        updates the position to the given cords in the gamestate for an active guest.
+        Receives and stores a client's latest coordinates and acknowledgment
+        of the server's start signal.
+
+        Returns the updated game state and the server's start signal
+        so clients can synchronize player positions and determine
+        whether the host has requested to begin gameplay.
         """
         self.expire_guest()
 
@@ -68,8 +72,10 @@ class GameServer:
 
         self.gamestate[name]["x"] = xcord
         self.gamestate[name]["y"] = ycord
+        self.gamestate[name]["ready"] = ready
 
-        return self.gamestate
+
+        return self.gamestate, self.start_requested
 
     def GetGameState(self):
         return self.gamestate
@@ -78,12 +84,12 @@ class GameServer:
         return len(self.gamestate)
 
     def GetGameStatus(self):
-        return self.game_started
+        return self.start_requested
 
     def StartGame(self):
 
         if len(self.gamestate) == self.max_players:
-            self.game_started = True
+            self.start_requested = True
             return True
 
         return False

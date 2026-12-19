@@ -31,6 +31,8 @@ class LobbyClient:
         self.error = ""
         self.running = True
 
+        self.game_started = False
+
     def start(self):
         """
         Starts wkth a separate thread for client-server communication so network requests
@@ -47,6 +49,21 @@ class LobbyClient:
         )
 
         client_thread.start()
+
+    def AllPlayersReady(self):
+        """
+        Checks whether both players have acknowledged
+        the server's start request.
+        """
+
+        if len(self.players) != 2:
+            return False
+
+        for player in self.players.values():
+            if not player["ready"]:
+                return False
+
+        return True
 
     def run(self):
         """
@@ -67,7 +84,8 @@ class LobbyClient:
 
             player = {
                 "x": x,
-                "y": y
+                "y": y,
+                "ready": False
             }
 
             joined = client.gameserver.AddPlayer(
@@ -82,8 +100,8 @@ class LobbyClient:
 
                 x, y = self.position
 
-                self.players = client.gameserver.UpdateServerState(
-                    self.in_game_name, x, y
+                self.players, self.game_started = client.gameserver.UpdateServerState(
+                    self.in_game_name, x, y, self.game_started
                 )
 
                 # rate limits the thread to prevent too many requests from being sent in a short time.
