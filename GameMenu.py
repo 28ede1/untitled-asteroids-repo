@@ -370,7 +370,7 @@ class Menu:
         self.check_button_clicks_optimized()
         self.draw_leaderboard_stats()
 
-    def run_death_menu(self, player_states=None, dead_players=None):
+    def run_death_menu(self, player_stats=None, dead_players=None):
         """
         Runs the death menu, drawing 'main menu' and 'exit' buttons, and displaying 'GAME OVER' text.
         """

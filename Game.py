@@ -1172,12 +1172,12 @@ class SpaceGame:
         }
 
         self.reset_background()
-    self.reset_asteroids()
-    self.reset_difficulty()
-    self.clear_collectibles()
-    self._player.reset_player()
-    self._game_clock.reset_time()
-    self._guest_player = None
+        self.reset_asteroids()
+        self.reset_difficulty()
+        self.clear_collectibles()
+        self._player.reset_player()
+        self._game_clock.reset_time()
+        self._guest_player = None
 
     def disconnect_guest(self):
         """Removes the guest from the host's server."""
