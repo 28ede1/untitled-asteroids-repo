@@ -11,7 +11,6 @@ import raylib
 import pyray
 import WeatherApiFake
 import GameServer
-import xmlrpc.client
 import socket
 import ipaddress
 import PlayerClient
@@ -1036,10 +1035,17 @@ class SpaceGame:
         )
 
         self._menu.run_host_game_menu(self._is_host)
+        if self._menu._start_multiplayer_game_clicked:
+            self._gameserver.StartGame()
+            self._menu._start_multiplayer_game_clicked = False
         
         # handles terminating server when not in the host game menu
         if self._menu._menu_state_stack.top() == "multiplayer":
             self.stop_host_server()
+
+        # place holder
+        if self._client.AllPlayersReady():
+            print("Both players are ready!")
 
     def start_host_server(self):
         """Starts the XML-RPC server and connects the host."""
@@ -1190,6 +1196,9 @@ class SpaceGame:
                 "WAITING FOR HOST TO START",
                 50, 50, 30, raylib.WHITE
             )
+
+            if self._client.AllPlayersReady():
+                print("Both players are ready!")
 
         self._menu.run_join_game_menu()
 

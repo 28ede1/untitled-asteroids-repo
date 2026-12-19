@@ -17,6 +17,7 @@ class Menu:
         self._difficulty_clicked = False
         self._erase_file_clicked = False
         self._exit_clicked = False
+        self._start_multiplayer_game_clicked = False
 
         # Load the saved leaderboard data
         self._leaderboard = load_gamesave_file()["Game Leaderboard"]
@@ -128,7 +129,7 @@ class Menu:
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 550 * SCALE_FACTOR, 80 * SCALE_FACTOR, "BACK", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
-        self._buttons["start server"] = Button(
+        self._buttons["start server game"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 300* SCALE_FACTOR, 40 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
 
@@ -281,6 +282,12 @@ class Menu:
             self._menu_state_stack.pop()
             self.play_button_click_sfx()
 
+        elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+            get_mouse_position(), self._buttons["start server game"].get_rectangle()
+        ):
+            self._start_multiplayer_game_clicked = True
+            self.play_button_click_sfx()
+
 
     def join_game_buttons_handling(self):
         """Check clicks for buttons on join game screen."""
@@ -382,7 +389,7 @@ class Menu:
         """Draws buttons for the host waiting lobby."""
 
         if ishost:
-            self._buttons["start server"].draw_button(
+            self._buttons["start server game"].draw_button(
                 RED, BLACK,
                 Vector2(ADJUSTED_WIDTH - 400 * SCALE_FACTOR,
                         550 * SCALE_FACTOR)
