@@ -67,6 +67,8 @@ class SpaceGame:
             "Guest": 0
         }
 
+        self._dead_players = {}
+
         self._game_clock = Sprites.Clock(Assets.game_assets.get_asset_font("slkscr.ttf"))
         self._menu = GameMenu.Menu()  # integrates menu system used by the game
 
@@ -1320,7 +1322,7 @@ class SpaceGame:
 
                 for name, ship in ships.items():
 
-                    if name in players:
+                   if name in players and name not in self._dead_players:
 
                         shots = players[name].get("shots", 0)
 
@@ -1332,6 +1334,12 @@ class SpaceGame:
                         ship.update_frozen_status()
                         ship.drain_spaceship_oxygen()
                         self.initialize_collision_checks(ship)
+
+                        if name not in self._dead_players:
+
+                            if ship.get_current_health() <= 0 or ship.get_oxygen_meter().get_current_oxygen_level() <= 0:
+
+                                self._dead_players[name] = self._game_clock.get_current_time()
 
                 player_stats = {}
 
@@ -1405,7 +1413,8 @@ class SpaceGame:
                     "powerups": powerups,
                     "game_time": self._game_clock.get_current_time(),
                     "player_stats": player_stats,
-                    "lasers": lasers
+                    "lasers": lasers,
+                    "dead_players": self._dead_players.copy(),
                 }
                                 
             world = self._client.world
