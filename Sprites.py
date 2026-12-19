@@ -573,7 +573,7 @@ class OxygenMeter(Sprite2D):
     def draw_oxygen_level(self, oxygen=None):
         """Draws the current oxygen level on the screen, changing the color based on the level."""
 
-        if not oxygen:
+        if oxygen is None:
             oxygen = self.get_current_oxygen_level()
 
         if oxygen >= 65:
@@ -645,7 +645,7 @@ class Points(Sprite2D):
     def draw_points(self, points=None):
         """Draws the current points on the screen."""
 
-        if not points:
+        if points is None:
             points  = self.get_current_points()
         draw_text_ex(self._font, "score:" + str(points), Vector2(self.get_position().x * SCALE_FACTOR
             , self.get_position().y * SCALE_FACTOR), POINTS_FONT_SIZE * SCALE_FACTOR, 8.0, (253, 249, 0, 255))
@@ -653,8 +653,8 @@ class Points(Sprite2D):
     def draw_multiplier(self, multiplier=None):
         """Draws the current multiplier on the screen if it's greater than 1."""
 
-        if not multiplier:
-            multiplier = self.get_mulitplier()
+        if multiplier is None:
+            multiplier = self.get_multiplier()
 
         if multiplier > 1:
             draw_text_ex(self._font, str(multiplier) + "x", Vector2(50 * SCALE_FACTOR, 90 * SCALE_FACTOR), POINTS_FONT_SIZE - 5 * SCALE_FACTOR, 8.0, WHITE)
