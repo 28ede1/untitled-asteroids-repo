@@ -623,7 +623,7 @@ class SpaceGame:
         if not player:
             player = self._player
         player_hitbox = pyray.Rectangle(
-            self._player.get_position().x, self._player.get_position().y, self._player.get_size().x, self._player.get_size().y
+            player.get_position().x, player.get_position().y, player.get_size().x, player.get_size().y
         )
         return player_hitbox
 
@@ -691,7 +691,7 @@ class SpaceGame:
         if not player:
             player = self._player
         center, radius = self.get_asteroid_cicle_data(asteroid)
-        for laser in player.get_lasers():
+        for laser in player.get_lasers()[:]:
             laser_hitbox = pyray.Rectangle(laser.get_position().x, laser.get_position().y, laser.get_size().x, laser.get_size().y)
             if pyray.check_collision_circle_rec(center, radius, laser_hitbox):
                 player._laser_projectiles.remove(laser)
