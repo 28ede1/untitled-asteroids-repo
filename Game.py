@@ -1034,7 +1034,7 @@ class SpaceGame:
             50, 100, 24, raylib.LIGHTGRAY
         )
 
-        self._menu.run_host_game_menu(self._is_host)
+        self._menu.run_host_game_menu(self._player_count)
         if self._menu._start_multiplayer_game_clicked:
             self._gameserver.StartGame()
             self._menu._start_multiplayer_game_clicked = False
@@ -1042,10 +1042,14 @@ class SpaceGame:
         # handles terminating server when not in the host game menu
         if self._menu._menu_state_stack.top() == "multiplayer":
             self.stop_host_server()
+            return
 
         # place holder
         if self._client.AllPlayersReady():
-            print("Both players are ready!")
+            pyray.draw_text(
+                "BOTH PLAYERS ARE READY!",
+                50, 150, 30, raylib.GREEN
+            )
 
     def start_host_server(self):
         """Starts the XML-RPC server and connects the host."""
@@ -1197,8 +1201,12 @@ class SpaceGame:
                 50, 50, 30, raylib.WHITE
             )
 
+            # placeholder
             if self._client.AllPlayersReady():
-                print("Both players are ready!")
+                pyray.draw_text(
+                    "BOTH PLAYERS ARE READY!",
+                    50, 150, 30, raylib.GREEN
+                )
 
         self._menu.run_join_game_menu()
 

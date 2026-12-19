@@ -52,8 +52,14 @@ class GameServer:
         """
         if name in self.gamestate:
             self.gamestate.pop(name)
-            return True
 
+            self.start_requested = False
+
+            for player in self.gamestate.values():
+                player["ready"] = False
+
+            return True
+            
         return False
 
     def UpdateServerState(self, name, xcord, ycord, ready=False):

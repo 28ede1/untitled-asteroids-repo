@@ -18,6 +18,7 @@ class Menu:
         self._erase_file_clicked = False
         self._exit_clicked = False
         self._start_multiplayer_game_clicked = False
+        self._can_start_multiplayer_game = False
 
         # Load the saved leaderboard data
         self._leaderboard = load_gamesave_file()["Game Leaderboard"]
@@ -282,7 +283,7 @@ class Menu:
             self._menu_state_stack.pop()
             self.play_button_click_sfx()
 
-        elif is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
+        elif self._can_start_game and is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["start server game"].get_rectangle()
         ):
             self._start_multiplayer_game_clicked = True
@@ -385,10 +386,12 @@ class Menu:
 
         self.check_button_clicks_optimized()
 
-    def run_host_game_menu(self, ishost):
+    def run_host_game_menu(self, player_count):
         """Draws buttons for the host waiting lobby."""
 
-        if ishost:
+        self._can_start_game = player_count == 2
+
+        if self._can_start_game:
             self._buttons["start server game"].draw_button(
                 RED, BLACK,
                 Vector2(ADJUSTED_WIDTH - 400 * SCALE_FACTOR,
