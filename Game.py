@@ -15,8 +15,6 @@ import socket
 import ipaddress
 import PlayerClient
 
-
-
 class SpaceGame:
     """
     SpaceGame() handles game mechanics. It manages game states, difficulty progression,
@@ -62,6 +60,10 @@ class SpaceGame:
         self._player = Sprites.Spaceship()
         self._guest_player = None
         self._spectating = True
+
+        # Track shooting requests already processed by the host
+        # Clients can repeatedly send their total shot count so
+        # this prevents a single key press from creating multiple lasers
 
         self._shots_processed = {
             "Host": 0,
@@ -120,9 +122,9 @@ class SpaceGame:
 
         # client/server architecture instance variables
 
-        self._server = None #server listening for requests
-        self._gameserver = None #manages shared game state
-        self._client = None #client that communicates with server
+        self._server = None # server listening for requests
+        self._gameserver = None # manages shared game state
+        self._client = None # client that communicates with server
 
         self._player_name = None
         self._host_ip = None
@@ -1027,7 +1029,16 @@ class SpaceGame:
         self._menu.run_multiplayer_menu()
 
     def draw_lobby_players(self, dead_players=None):
-        """Moves the local spaceship and client spaceship and draws all connected players (after gamestate has been retrieved by the server)."""
+        """
+        Handles player movement and drawing during the lobby and gameplay.
+
+        main thread draws the local spaceship based on keyboard input. The updated position is stored in the
+        client object for the client thread to send to the server.
+
+        The other spaceship is drawn using the most recent coordinates
+        received by the client thread. This allows the main thread to
+        continue drawing w/o waiting for a server response.
+        """
 
         if not dead_players:
             dead_players = {}
@@ -1040,7 +1051,7 @@ class SpaceGame:
             self._player.check_window_boundaries()
             self._player.draw_spaceship()
 
-            # movement to send to server
+            # LobbyClient.run() picks this up the next time it contacts the server.
             position = self._player.get_position()
             self._client.position = (position.x, position.y)
 
@@ -1119,7 +1130,14 @@ class SpaceGame:
             return
 
     def start_host_server(self):
-        """Starts the XML-RPC server and connects the host."""
+        """
+        Initializes the server and creates a client for the host.
+
+        host computer runs three threads
+        main thread handles player input, game calculations and drawing.
+        server thread listens for and processes incoming requests.
+        client thread continuously sends and receives game state information.
+        """
 
         self._server, self._gameserver = GameServer.StartServer()
 
@@ -1196,7 +1214,13 @@ class SpaceGame:
         self._game_clock.reset_time()
 
     def join_host_server(self, host_ip):
-        """Attempts to connect the guest to the host."""
+        """"
+        Attempts to connect the guest to the host's server.
+
+        guest only runs two threads
+        The main thread handles player input and drawing, while
+        the client thread communicates with the host's server.
+        """
 
         try:
             ipaddress.IPv4Address(host_ip)
@@ -1226,9 +1250,8 @@ class SpaceGame:
 
     def handle_join_game(self):
         """
-        First checks to see whether guest client connected but ran into an error.
-        If guest has not connected, it makes a threaded client for sending and receiving game state information,
-        before drawing the guest ship on screen.
+        Connect once the guest enters the host's IP address. While the client
+        waits for a response, we can still draw the menu and check for Back.
         """
 
         if self._client is not None:
@@ -1333,8 +1356,9 @@ class SpaceGame:
 
     def handle_start_game(self):
         """
-        Initializes the game, checks player death, and manages the start of the game.
-        Handles single and multiplayer gameplay.
+        Runs each frame. In multiplayer, only the host updates the world and
+        checks collisions for both ships. Both players draw the world they
+        received from the server.
         """
         if self._client is None:
             self.initialize_game()
@@ -1355,12 +1379,13 @@ class SpaceGame:
                 return
 
             if self._is_host:
-
+                # Read the latest player information received by the client thread.
                 players = self._client.players
 
                 if "Guest" in players:
                     guest = players["Guest"]
 
+                    # Drawing the guest at (x, y) doesn't move the ship we check for collisions.
                     position = self._guest_player.get_position()
                     position.x = guest["x"]
                     position.y = guest["y"]
@@ -1379,6 +1404,7 @@ class SpaceGame:
 
                         shots = players[name].get("shots", 0)
 
+                        # If the count went from 2 to 4 between updates, we have two shots to check.
                         while self._shots_processed[name] < shots:
                             ship.shoot_laser()
                             self._shots_processed[name] += 1
@@ -1409,6 +1435,7 @@ class SpaceGame:
                     }
 
 
+                # texture info not needed
                 asteroids = []
 
                 for asteroid in self._asteroids_list:
@@ -1460,12 +1487,17 @@ class SpaceGame:
                             "y": position.y,
                             "owner": name
                         })
+                # A guest who disconnected may never have died. Only check players still here.
                 game_over = True
 
                 for name in players:
                     if name not in self._dead_players:
                         game_over = False
                         break
+
+                # store world objects calculated by the host's main thread.
+                # The server returns this information to both clients
+                # whenever they call UpdateServerState()
 
                 self._gameserver.world = {
                     "asteroids": asteroids,
@@ -1482,13 +1514,17 @@ class SpaceGame:
                 self.set_to_death_screen()
                 return
 
+            # Even if the host stops watching, the guest still needs the world updated above.
             if self._is_host and not self._spectating:
                 pyray.draw_text(
                     "Spectating...",
                     100, 300, 30, pyray.WHITE
                 )
                 return
-                    
+            
+            
+            # Both computers draw the latest world received by their
+            # respective client threads
             world = self._client.world
 
             if not world:

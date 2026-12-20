@@ -77,12 +77,7 @@ class Menu:
             place += 1
 
     def start_game_after_delay(self):
-        """
-        This function is called after a timer delay to push menu_screen then start_game.
-
-        This is so that loading screen can be the game state for a while, (so handle_loading_screen in Game.py can be called).
-        And so that menu_screen is always the bottom of the stack as it should be
-        """
+        """Replace the loading screen with the game once the timer runs out."""
         self._menu_state_stack.pop()
         self._menu_state_stack.push("start_game")
 
@@ -131,19 +126,12 @@ class Menu:
         )
 
         self._buttons["leave game"] = Button(
-            Vector2(),
-            300 * SCALE_FACTOR,
-            60 * SCALE_FACTOR,
-            "LEAVE GAME",
-            game_assets.get_asset_font("slkscreb.ttf"),
-            30 * SCALE_FACTOR
+            Vector2(), 300 * SCALE_FACTOR, 60 * SCALE_FACTOR, "LEAVE GAME", game_assets.get_asset_font("slkscreb.ttf"), 30 * SCALE_FACTOR
         )
 
         self._buttons["start server game"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 300* SCALE_FACTOR, 40 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
-
-
 
     def draw_title(self):
         """
@@ -339,6 +327,7 @@ class Menu:
         if is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and check_collision_point_rec(
             get_mouse_position(), self._buttons["main menu"].get_rectangle()
         ):
+            # In multiplayer, popping just once takes us back to the lobby and starts loading again.
             while self._menu_state_stack.top() != "main_menu" and not self._menu_state_stack.isEmpty():
                 self._menu_state_stack.pop()
             self.play_button_click_sfx()

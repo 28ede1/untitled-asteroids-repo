@@ -1,4 +1,7 @@
 # Average annual temperatures in F and wind speed in mph, us city capitals
+# The game uses weather data based on long, lat to change the type of asteroids that spawn
+# based on temperature, and the speeds of asteroids based on windspeed.
+# This file mocks the Weather Data API 
 capital_weather_data = {
     ("38", "-77"): {"temperature": 58, "windspeed": 10, "city": "Washington, DC"},
     ("32", "-86"): {"temperature": 62, "windspeed": 8, "city": "Montgomery"},
@@ -77,7 +80,10 @@ capital_weather_data = {
 
 
 def get_location_lat_long_temp_wspd(lat, long):
-
+    """
+    Uses lat and long to retrieve city weather information from the capital_weather_data dictionary.
+    Mocks the get_location_lat_long_temp_wspd function for the weather  in case the weather API is not functional
+    """
     if (lat, long) in capital_weather_data:
         city_data = capital_weather_data[(lat, long)]
         return city_data
