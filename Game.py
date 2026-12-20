@@ -15,8 +15,6 @@ import socket
 import ipaddress
 import PlayerClient
 
-
-
 class SpaceGame:
     """
     SpaceGame() handles game mechanics. It manages game states, difficulty progression,
@@ -63,6 +61,7 @@ class SpaceGame:
         self._guest_player = None
         self._spectating = True
 
+        # helps the host remember what lasers have been processed already
         self._shots_processed = {
             "Host": 0,
             "Guest": 0
@@ -120,9 +119,9 @@ class SpaceGame:
 
         # client/server architecture instance variables
 
-        self._server = None #server listening for requests
-        self._gameserver = None #manages shared game state
-        self._client = None #client that communicates with server
+        self._server = None # server listening for requests
+        self._gameserver = None # manages shared game state
+        self._client = None # client that communicates with server
 
         self._player_name = None
         self._host_ip = None
@@ -1028,9 +1027,8 @@ class SpaceGame:
 
     def draw_lobby_players(self, dead_players=None):
         """
-        Move and draw our ship right away. For the other ship, use the last
-        position we got from the server. This also runs during the game, so
-        once a player dies we skip drawing their ship on both screens.
+        Move and draw ship lobby. For the other ship, use the last
+        position retrieved from the server. 
         """
 
         if not dead_players:
@@ -1124,8 +1122,8 @@ class SpaceGame:
 
     def start_host_server(self):
         """
-        The host is also a player. Its client connects to this computer
-        (127.0.0.1). The guest uses the IP address displayed in the lobby.
+        Initializes server, and creates a client for the host to communicate with the server.
+        Its client connects to this computer
         """
 
         self._server, self._gameserver = GameServer.StartServer()
@@ -1418,7 +1416,7 @@ class SpaceGame:
                     }
 
 
-                # Send enough info to draw each object. Both computers already have the textures.
+                # texture info not needed
                 asteroids = []
 
                 for asteroid in self._asteroids_list:
