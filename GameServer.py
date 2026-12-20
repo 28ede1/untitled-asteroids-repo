@@ -28,8 +28,9 @@ class GameServer:
 
     def AddPlayer(self, name, player):
         """
-        Register the host or guest. Check for a lost connection first so
-        a guest who closed the game doesn't keep the lobby full.
+        Registers the player. 
+        Any player who has disconnected gets expired to make room for the player,
+        in case the lobby was full.
         """
 
         self.expire_guest()
@@ -66,8 +67,8 @@ class GameServer:
     def UpdateServerState(self, name, xcord, ycord, ready=False, shots=0):
         """
         Update one player's position, ready status and shot count.
-        gamestate holds what each player sent in. world holds what the host
-        calculated from it (health, scores, asteroids, lasers, etc.).
+        gamestate holds what each player sent in. World holds what the host
+        calculated from it (health, scores, asteroids, lasers)
         """
         self.expire_guest()
 
@@ -108,10 +109,6 @@ class GameServer:
 
 
 def StartServer():
-    """
-    serve_forever() waits for requests, so we run it on a separate thread.
-    Game.py uses server to shut it down and gameserver to update the world.
-    """
     server = SimpleXMLRPCServer(("", 8888), requestHandler=AnyPathHandler, logRequests=False)
 
     gameserver = GameServer()

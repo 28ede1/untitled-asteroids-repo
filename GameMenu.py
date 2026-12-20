@@ -126,19 +126,12 @@ class Menu:
         )
 
         self._buttons["leave game"] = Button(
-            Vector2(),
-            300 * SCALE_FACTOR,
-            60 * SCALE_FACTOR,
-            "LEAVE GAME",
-            game_assets.get_asset_font("slkscreb.ttf"),
-            30 * SCALE_FACTOR
+            Vector2(), 300 * SCALE_FACTOR, 60 * SCALE_FACTOR, "LEAVE GAME", game_assets.get_asset_font("slkscreb.ttf"), 30 * SCALE_FACTOR
         )
 
         self._buttons["start server game"] = Button(
             Vector2(ADJUSTED_WIDTH / 2 - 310, 650), 300* SCALE_FACTOR, 40 * SCALE_FACTOR, "START", game_assets.get_asset_font("slkscreb.ttf"), 40 * SCALE_FACTOR 
         )
-
-
 
     def draw_title(self):
         """

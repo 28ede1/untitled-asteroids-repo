@@ -7,7 +7,7 @@ from Assets import game_assets
 
 class Sprite2D:
     """
-    represents a 2D sprite, which could be either moving or stationary.
+    Represents a 2D sprite to be drawn on the screen
 
     Attributes:
     pos: Position, represented by a Vector2 object with x and y specifications
@@ -183,6 +183,9 @@ class Spaceship(Sprite2D):
             sprite_offset += (current_heart.get_size().x + 20) * SCALE_FACTOR
 
     def display_hp(self, health=None):
+        """
+        Handles drawing the the hp UI on the screen.
+        """
         if health is None:
             health = self.get_current_health()
 
@@ -203,8 +206,6 @@ class Spaceship(Sprite2D):
         """
         if self._current_health < self._max_health:
             self._current_health += 1
-
-    
 
     def generate_ammo(self):
         """
