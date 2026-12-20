@@ -61,7 +61,10 @@ class SpaceGame:
         self._guest_player = None
         self._spectating = True
 
-        # helps the host remember what lasers have been processed already
+        # Track shooting requests already processed by the host
+        # Clients can repeatedly send their total shot count so
+        # this prevents a single key press from creating multiple lasers
+
         self._shots_processed = {
             "Host": 0,
             "Guest": 0
@@ -1027,8 +1030,14 @@ class SpaceGame:
 
     def draw_lobby_players(self, dead_players=None):
         """
-        Move and draw ship lobby. For the other ship, use the last
-        position retrieved from the server. 
+        Handles player movement and drawing during the lobby and gameplay.
+
+        main thread draws the local spaceship based on keyboard input. The updated position is stored in the
+        client object for the client thread to send to the server.
+
+        The other spaceship is drawn using the most recent coordinates
+        received by the client thread. This allows the main thread to
+        continue drawing w/o waiting for a server response.
         """
 
         if not dead_players:
@@ -1122,8 +1131,12 @@ class SpaceGame:
 
     def start_host_server(self):
         """
-        Initializes server, and creates a client for the host to communicate with the server.
-        Its client connects to this computer
+        Initializes the server and creates a client for the host.
+
+        host computer runs three threads
+        main thread handles player input, game calculations and drawing.
+        server thread listens for and processes incoming requests.
+        client thread continuously sends and receives game state information.
         """
 
         self._server, self._gameserver = GameServer.StartServer()
@@ -1201,7 +1214,13 @@ class SpaceGame:
         self._game_clock.reset_time()
 
     def join_host_server(self, host_ip):
-        """Attempts to connect the guest to the host."""
+        """"
+        Attempts to connect the guest to the host's server.
+
+        guest only runs two threads
+        The main thread handles player input and drawing, while
+        the client thread communicates with the host's server.
+        """
 
         try:
             ipaddress.IPv4Address(host_ip)
@@ -1360,7 +1379,7 @@ class SpaceGame:
                 return
 
             if self._is_host:
-
+                # Read the latest player information received by the client thread.
                 players = self._client.players
 
                 if "Guest" in players:
@@ -1476,6 +1495,10 @@ class SpaceGame:
                         game_over = False
                         break
 
+                # store world objects calculated by the host's main thread.
+                # The server returns this information to both clients
+                # whenever they call UpdateServerState()
+
                 self._gameserver.world = {
                     "asteroids": asteroids,
                     "treasure": treasure,
@@ -1498,7 +1521,10 @@ class SpaceGame:
                     100, 300, 30, pyray.WHITE
                 )
                 return
-                    
+            
+            
+            # Both computers draw the latest world received by their
+            # respective client threads
             world = self._client.world
 
             if not world:
